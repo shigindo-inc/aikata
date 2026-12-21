@@ -232,34 +232,15 @@ func Run(opts Options) (RunResult, error) {
 	// Determine which preset / lang / optional components / stacks
 	// to render. The hierarchy is documented in ADR 0013:
 	// CLI overrides > manifest > `.aikata/aikata.yaml` > defaults.
-	preset, lang, withFlags, stacks, workflows := derivePlan(ancestor, cfg, manifestPresent, overrides{
+	plan := derivePlan(ancestor, cfg, manifestPresent, overrides{
 		Preset:       opts.OverridePreset,
 		Lang:         opts.OverrideLang,
 		Stacks:       opts.OverrideStacks,
 		WithMonorepo: opts.OverrideWithMonorepo,
 	})
-
-	scaffoldOpts := scaffold.Options{
-		ProjectName:   cfg.Project.Name,
-		Preset:        preset,
-		TargetDir:     opts.Root, // not read or written by Render
-		Lang:          lang,
-		Stacks:        stacks,
-		Workflows:     workflows,
-		GitMode:       cfg.Git.Mode,
-		AITools:       append([]string(nil), cfg.AITools...),
-		WithMemory:    withFlags.WithMemory,
-		WithUI:        withFlags.WithUI,
-		WithAPI:       withFlags.WithAPI,
-		WithTDD:       withFlags.WithTDD,
-		WithChangelog: withFlags.WithChangelog,
-		WithMonorepo:  withFlags.WithMonorepo,
-		WithPrompts:   withFlags.WithPrompts,
-		WithModeling:  withFlags.WithModeling,
-		WithEnv:       withFlags.WithEnv,
-		Stdout:        opts.Stderr, // route any fallback notice to stderr
-	}
-	upstream, err := scaffold.Render(scaffoldOpts)
+	plan.TargetDir = opts.Root // not read or written by Render
+	plan.Stdout = opts.Stderr  // route any fallback notice to stderr
+	upstream, err := scaffold.Render(plan)
 	if err != nil {
 		return RunResult{}, fmt.Errorf("sync: render upstream: %w", err)
 	}
@@ -285,7 +266,7 @@ func Run(opts Options) (RunResult, error) {
 	if opts.Reseed {
 		var result RunResult
 		if !opts.DryRun {
-			if err := saveManifestFromUpstream(opts.Root, preset, lang, upstream, isOwned); err != nil {
+			if err := saveManifestFromUpstream(opts.Root, plan.Preset, plan.Lang, upstream, isOwned); err != nil {
 				return RunResult{}, err
 			}
 		}
@@ -312,7 +293,7 @@ func Run(opts Options) (RunResult, error) {
 	if !manifestPresent {
 		var result RunResult
 		if !opts.DryRun {
-			if err := saveManifestFromUpstream(opts.Root, preset, lang, upstream, isOwned); err != nil {
+			if err := saveManifestFromUpstream(opts.Root, plan.Preset, plan.Lang, upstream, isOwned); err != nil {
 				return RunResult{}, err
 			}
 		}
@@ -419,7 +400,7 @@ func Run(opts Options) (RunResult, error) {
 	// path also keeps its manifest entry, so a respected deletion is
 	// not silently re-created (ADR 0019).
 	if result.Conflicts == 0 {
-		if err := saveManifestFromUpstream(opts.Root, preset, lang, upstream, isOwned); err != nil {
+		if err := saveManifestFromUpstream(opts.Root, plan.Preset, plan.Lang, upstream, isOwned); err != nil {
 			return result, err
 		}
 	} else {
