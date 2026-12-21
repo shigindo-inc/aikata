@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-11-21
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -489,6 +489,7 @@ aikata generate
   - [0050 — Doc Map Off by Default](./docs/adr/0050-doc-map-off-by-default.md)
   - [0051 — Effective Context Check](./docs/adr/0051-effective-context-check.md)
   - [0052 — ADR Inventory](./docs/adr/0052-adr-inventory.md)
+  - [0053 — Git Workflow Mode](./docs/adr/0053-git-workflow-mode.md)
 
 ### AI-tool entry points
 

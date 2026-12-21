@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-11-27
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -17,6 +17,25 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
+
+### Added
+
+- **`git.mode` in `.aikata/aikata.yaml`** declares the most a project's
+  git workflow allows: `direct`, `branch`, or `worktree`. Choose it with
+  `aikata enable workflow git --mode <mode>` (default `branch`); change it
+  later by editing the value and running `aikata sync`. The git guide
+  renders the rules of the declared mode. The mode is a declaration:
+  aikata does not enforce it. Projects that declare no mode see no change
+  ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
+
+### Fixed
+
+- Running `aikata enable` or `aikata fill` before `aikata sync` no longer
+  hides a pending template change. Both used to record the new template as
+  the baseline of a file they left untouched, so sync kept the old text as
+  a user edit. A file with local edits and a pending template change now
+  reports a conflict instead of dropping the change silently
+  ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 
 ## [0.17.0] - 2026-11-27
 
