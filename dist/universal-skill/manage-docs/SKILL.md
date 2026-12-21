@@ -143,6 +143,11 @@ After `init`, extend an aikata project with two verbs (ADR 0017):
   `monorepo`, or `stack <name>` / `ai-tool <name>` / `workflow <domain>`.
   Each renders its files, records them in `.aikata/manifest.yaml` (so
   `aikata sync` preserves them), and updates `.aikata/aikata.yaml`.
+  - `aikata enable workflow git --mode direct|branch|worktree` declares the
+    most the project's git workflow allows (default `branch`). To change it
+    later, edit `git.mode` in `.aikata/aikata.yaml` and run `aikata sync`;
+    `enable` does not rewrite an existing guide. Let the user choose the
+    mode, and do not loosen it on your own.
 - **`aikata new <artifact>`** — stamp a *one-off* authoring scaffold:
   `adr "<title>"` (auto-numbered ADR — the common case), `app-icon`, or
   `mascot`. One-off artifacts are not manifest-tracked and `aikata sync`

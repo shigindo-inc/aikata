@@ -18,6 +18,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-21
+
+**`aikata sync` stops reporting conflicts that only the date caused.** A
+conflict in one file also no longer makes unedited files conflict on a
+later run. The Claude Code plugin skills load their instructions again, and
+a project can declare its git workflow in `.aikata/aikata.yaml`.
+
 ### Added
 
 - **`git.mode` in `.aikata/aikata.yaml`** declares the most a project's
