@@ -55,6 +55,7 @@ func newEnableCmd() *cobra.Command {
 // is unchanged — only the parent name (`enable` vs `add`) differs.
 func newEnableLeafCmd(c components.Component) *cobra.Command {
 	var dryRun bool
+	var gitMode string
 	cmd := &cobra.Command{
 		Use:   c.Name() + " [args...]",
 		Short: c.Description(),
@@ -75,11 +76,18 @@ func newEnableLeafCmd(c components.Component) *cobra.Command {
 				}
 				return fmt.Errorf("enable %s: load config: %w", c.Name(), err)
 			}
+			var mode config.GitMode
+			if cmd.Flags().Changed("mode") {
+				if mode, err = config.ParseGitMode(gitMode); err != nil {
+					return &ExitError{Code: 2, Err: fmt.Errorf("enable %s: --mode: %w", c.Name(), err)}
+				}
+			}
 			ctx := components.AddContext{
 				TargetDir:   target,
 				ProjectName: cfg.Project.Name,
 				Lang:        cfg.Project.Lang,
 				Args:        args,
+				GitMode:     mode,
 				DryRun:      dryRun,
 				Stdout:      cmd.OutOrStdout(),
 				Stderr:      cmd.ErrOrStderr(),
@@ -88,6 +96,10 @@ func newEnableLeafCmd(c components.Component) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the plan without writing files")
+	if c == components.Workflow {
+		cmd.Flags().StringVar(&gitMode, "mode", "",
+			fmt.Sprintf("git only: the most the workflow allows, recorded as git.mode (%s; default %s)", config.GitModeNames(), config.DefaultGitMode))
+	}
 	return cmd
 }
 

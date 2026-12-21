@@ -37,7 +37,9 @@ the template that the next contributor will copy.
 ## Per-app rule scope
 
 Rules inside `apps/<name>/AGENTS.md` apply **only when the agent is
-working under `apps/<name>/`**. The repository-root `AGENTS.md` is
-always in effect; per-app rules add to it without replacing it.
+working under `apps/<name>/`**. For apps in the same git repository, the
+root `AGENTS.md` is always in effect; per-app rules add to it without
+replacing it. An app with its own git repository may not get the root
+rules.
 
 See [`docs/monorepo.md`](../docs/monorepo.md) for the full convention.

@@ -465,6 +465,24 @@ func TestCheckADR_StatusSources(t *testing.T) {
 			wantDepErr: true,
 		},
 		{
+			name:       "deprecated with only a date needs a replacement",
+			body:       fm("draft") + "\n- **Status**: Deprecated (2026-12-02)\n",
+			wantDepErr: true,
+		},
+		{
+			name:       "japanese deprecated status line needs a replacement",
+			body:       fm("draft") + "\n- **状態**: deprecated\n",
+			wantDepErr: true,
+		},
+		{
+			name: "deprecated with a reason needs no replacement",
+			body: fm("draft") + "\n- **Status**: Deprecated (2026-12-02) — the feature was removed\n",
+		},
+		{
+			name: "japanese deprecated status line with a reason",
+			body: fm("draft") + "\n- **状態**：deprecated（対象の機能を撤去した）\n",
+		},
+		{
 			name:     "deprecated only in frontmatter is not read as the decision",
 			body:     fm("deprecated"),
 			wantCode: "adr.decision-in-frontmatter",

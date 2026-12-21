@@ -11,16 +11,85 @@ audience: [human, agent]
 Collaboration policy for {{.ProjectName}}: how branches, commits, pull
 requests, reviews, merges, releases, and CI gates work. This guide is the
 canonical source for the detailed workflow — `AGENTS.md` only points here.
+{{- if .GitMode}}
+
+## Operating mode
+
+This project declares `git.mode: {{.GitMode}}` in `.aikata/aikata.yaml`.
+
+{{- if eq .GitMode "direct"}}
+
+- Committing on `main` and pushing directly to it are allowed.
+- Feature branches, pull requests, and linked worktrees stay available. Use
+  them when a change needs review or isolation.
+{{- else if eq .GitMode "branch"}}
+
+- Every change reaches `main` through a pull request.
+- Commit on a feature branch. The branch may be checked out in the main
+  working tree; linked worktrees stay available.
+{{- else if eq .GitMode "worktree"}}
+
+- Every change reaches `main` through a pull request.
+- Commit only in a linked worktree. Use the main working tree for reading,
+  building, and testing, not for commits.
+{{- end}}
+
+The mode is an upper limit, not a required procedure. The modes nest:
+`direct` allows everything `branch` allows, and `branch` allows everything
+`worktree` allows.
+
+The mode is a declaration. It enforces nothing and grants no permission:
+branch protection, hooks, and the approvals an agent needs still apply, and
+the stricter rule wins.
+
+### Changing the mode
+{{if eq .GitMode "direct"}}
+- Leave `direct` once anyone other than testers uses the project.
+{{- end}}
+{{- if ne .GitMode "worktree"}}
+- Move to `worktree` once parallel sessions on this repository are routine.
+{{- end}}
+- Loosening the mode is the maintainer's decision. An agent may propose it.
+- To switch, change the value of `mode` in `.aikata/aikata.yaml` and run
+  `aikata sync`. `aikata enable workflow git` does not rewrite an existing
+  guide.
+
+Keep the block in this shape, because other tools may read it as plain text:
+
+```yaml
+{{.GitBlock -}}
+```
+{{- end}}
 
 ## Branching
 
+{{if eq .GitMode "direct" -}}
+- **`main` is always releasable.** Small changes may be committed on `main`.
+  Cut a short-lived branch from an up-to-date `main` for work that needs
+  review or would leave `main` broken partway.
+{{else -}}
 - **GitHub Flow.** `main` is always releasable. All work happens on
   short-lived branches cut from an up-to-date `main`.
+{{end -}}
 - **Branch names** follow `<type>/<short-topic>`, e.g. `feat/login-form`,
   `fix/null-deref`, `docs/readme-install`. Use the Conventional Commits
   type as the prefix; keep the topic in kebab-case.
 - Delete the branch after merge. Long-lived branches are avoided; re-cut
   from `main` rather than letting a branch drift.
+{{- if eq .GitMode "worktree"}}
+
+## Worktrees
+
+- **One worktree, one branch, one session.** Sessions that share a working
+  tree also share its `HEAD`, index, and uncommitted changes, so one
+  session's commit can pick up another's work.
+- Create one per branch from an up-to-date `main`:
+  `git worktree add --no-track -b <type>/<short-topic> <path> origin/main`.
+- A new worktree has no ignored files (installed dependencies, local
+  environment files). Run the project's setup steps in it first.
+- After merge, remove it with `git worktree remove <path>` and delete the
+  branch.
+{{- end}}
 
 ## Commits
 
@@ -35,7 +104,11 @@ canonical source for the detailed workflow — `AGENTS.md` only points here.
 
 - **Small PRs.** Prefer one logical change per PR; split unrelated work.
   A reviewer should be able to read the whole diff in one sitting.
+{{if eq .GitMode "direct" -}}
+- A PR is optional. Open one when a change needs review or discussion.
+{{else -}}
 - Every change lands through a PR; do not push directly to `main`.
+{{end -}}
 - The PR description states what changed and why, and links any related
   issue or ADR.
 - **Squash-only merge.** A PR merges as a single squashed commit whose
@@ -44,6 +117,10 @@ canonical source for the detailed workflow — `AGENTS.md` only points here.
 
 ## Review and merge
 
+{{if eq .GitMode "direct" -}}
+These rules apply to changes that go through a PR.
+
+{{end -}}
 - At least one approving review before merge. Where the project allows it,
   a trusted committer may self-merge once CI is green.
 - All required CI checks must pass before merge — see below.
@@ -66,5 +143,9 @@ canonical source for the detailed workflow — `AGENTS.md` only points here.
 - Required checks (build, lint, tests, and any project-specific gates)
   must be green before a PR can merge. Treat a red gate as a blocker, not
   a suggestion.
+{{- if eq .GitMode "direct"}}
+- A direct push has no PR gate in front of it. Run the same checks locally
+  before pushing to `main`.
+{{- end}}
 - Keep `main` green: if a merge breaks CI, fixing or reverting it takes
   priority over new work.

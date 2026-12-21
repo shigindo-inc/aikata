@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -39,6 +40,29 @@ func runInit(t *testing.T, args ...string) (string, error) {
 	cmd.SetArgs(args)
 	err := cmd.Execute()
 	return buf.String(), err
+}
+
+// TestIsInteractive_NothingToAnswer: the null device is a character device
+// like a terminal, but init must not prompt on it.
+func TestIsInteractive_NothingToAnswer(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		null, err := os.Open(os.DevNull)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = null.Close() }()
+		if isInteractive(null) {
+			t.Error("the null device counts as interactive")
+		}
+	}
+	file, err := os.Create(filepath.Join(t.TempDir(), "stdin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	if isInteractive(file) {
+		t.Error("a regular file counts as interactive")
+	}
 }
 
 func TestInit_AutoFallsBackToNonInteractiveWithoutTTY(t *testing.T) {

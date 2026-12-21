@@ -242,10 +242,6 @@ func partitionByPresence(root string, rendered map[string]string) (written, skip
 // whether the project was already aikata-managed. See the package doc for
 // the resolution hierarchy.
 func resolvePlan(root string) (scaffold.Options, bool, error) {
-	preset := "standard"
-	lang := "en"
-	name := filepath.Base(root)
-
 	manifest, mErr := config.LoadManifest(root)
 	if mErr != nil && !errors.Is(mErr, fs.ErrNotExist) {
 		return scaffold.Options{}, false, fmt.Errorf("fill: load manifest: %w", mErr)
@@ -258,57 +254,23 @@ func resolvePlan(root string) (scaffold.Options, bool, error) {
 	}
 	hasConfig := cErr == nil
 
-	managed := hasManifest || hasConfig
-
+	// A missing config loads as the zero value, which maps to zero options.
+	opts := scaffold.OptionsFromConfig(cfg)
+	opts.TargetDir = root
+	if opts.ProjectName == "" {
+		opts.ProjectName = filepath.Base(root)
+	}
+	opts.Preset = "standard"
+	if manifest.Preset != "" {
+		opts.Preset = manifest.Preset
+	}
 	if hasManifest {
-		if manifest.Preset != "" {
-			preset = manifest.Preset
-		}
-		if manifest.Lang != "" {
-			lang = manifest.Lang
-		}
+		opts.Lang = manifest.Lang
 	}
-
-	opts := scaffold.Options{
-		Preset:    preset,
-		TargetDir: root,
-		Lang:      lang,
+	if opts.Lang == "" {
+		opts.Lang = "en"
 	}
-	if hasConfig {
-		if cfg.Project.Name != "" {
-			name = cfg.Project.Name
-		}
-		// When there is no manifest to anchor the language, honour the
-		// config's project.lang before falling back to the default.
-		if !hasManifest && cfg.Project.Lang != "" {
-			opts.Lang = cfg.Project.Lang
-		}
-		opts.Stacks = append([]string(nil), cfg.Stacks...)
-		opts.Workflows = append([]string(nil), cfg.Workflows...)
-		opts.AITools = append([]string(nil), cfg.AITools...)
-		opts.WithMemory = cfg.Components.Memory
-		opts.WithUI = cfg.Components.UI
-		opts.WithAPI = cfg.Components.API
-		opts.WithTDD = cfg.Components.TDD
-		opts.WithChangelog = cfg.Components.Changelog
-		opts.WithMonorepo = cfg.Components.Monorepo
-		opts.WithPrompts = cfg.Components.Prompts
-		opts.WithModeling = cfg.Components.Modeling
-		opts.WithEnv = cfg.Components.Env
-		// Honour the pre-v2 features map too, mirroring sync.derivePlan,
-		// so legacy projects that predate the components.* schema still
-		// re-render their opted-in docs.
-		if cfg.Features != nil {
-			if cfg.Features["monorepo"] {
-				opts.WithMonorepo = true
-			}
-			if cfg.Features["tdd"] {
-				opts.WithTDD = true
-			}
-		}
-	}
-	opts.ProjectName = name
-	return opts, managed, nil
+	return opts, hasManifest || hasConfig, nil
 }
 
 // printSummary writes a human-readable report of what fill did.

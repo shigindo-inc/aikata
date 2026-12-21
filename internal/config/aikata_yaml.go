@@ -27,6 +27,7 @@ type AikataYaml struct {
 	AITools    []string        `yaml:"ai_tools,omitempty"`
 	Stacks     []string        `yaml:"stacks,omitempty"`
 	Workflows  []string        `yaml:"workflows,omitempty"`
+	Git        Git             `yaml:"git,omitempty"`
 	Components Components      `yaml:"components"`
 	Features   map[string]bool `yaml:"features,omitempty"`
 	Docs       Docs            `yaml:"docs,omitempty"`
@@ -183,6 +184,15 @@ func Unmarshal(data []byte) (AikataYaml, error) {
 	}
 	if y.Version == 0 {
 		return AikataYaml{}, fmt.Errorf("config: aikata.yaml is missing the required %q field", "version")
+	}
+	var raw struct {
+		Git yaml.Node `yaml:"git"`
+	}
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return AikataYaml{}, fmt.Errorf("config: parse aikata.yaml: %w", err)
+	}
+	if err := y.Git.validate(!raw.Git.IsZero(), y.Workflows); err != nil {
+		return AikataYaml{}, fmt.Errorf("config: aikata.yaml: %w", err)
 	}
 	return y, nil
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 )
 
@@ -268,11 +269,20 @@ func readLine(sc *bufio.Scanner, w io.Writer, prompt string) (string, error) {
 }
 
 // isTTYFunc is a package-level variable so tests can swap in a
-// deterministic detector. The default reads from os.Stdin's mode.
-var isTTYFunc = func() bool {
-	fi, err := os.Stdin.Stat()
-	if err != nil {
+// deterministic detector.
+var isTTYFunc = func() bool { return isInteractive(os.Stdin) }
+
+// isInteractive reports whether someone can answer a prompt on f. The null
+// device is a character device like a terminal, but it only returns EOF.
+func isInteractive(f *os.File) bool {
+	fi, err := f.Stat()
+	if err != nil || fi.Mode()&os.ModeCharDevice == 0 {
 		return false
 	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
+	if runtime.GOOS == "windows" {
+		// os.SameFile cannot tell NUL from the console there.
+		return true
+	}
+	null, err := os.Stat(os.DevNull)
+	return err != nil || !os.SameFile(fi, null)
 }

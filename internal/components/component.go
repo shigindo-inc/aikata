@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -49,6 +51,7 @@ const (
 //   - Lang — "en" / "ja"; empty defaults to "en"
 //   - Clock — time source for template helpers; nil = time.Now
 //   - Args — positional arguments after `aikata add <name>`
+//   - GitMode — `enable workflow git --mode`; empty when the flag is omitted
 //   - DryRun — print plan to Stdout without writing
 //   - Stdout / Stderr — message sinks; nil falls back to os.Stdout / os.Stderr
 type AddContext struct {
@@ -57,6 +60,7 @@ type AddContext struct {
 	Lang        string
 	Clock       templates.Clock
 	Args        []string
+	GitMode     config.GitMode
 	DryRun      bool
 	Stdout      io.Writer
 	Stderr      io.Writer
@@ -86,8 +90,11 @@ func (c AddContext) Now() time.Time {
 //     and match what the rebaseline path does for legacy projects.
 //   - Empty `rendered` map is a no-op (returns nil without I/O).
 //   - Idempotent: re-calling with the same rendered map produces the
-//     same manifest bytes (entries are keyed by path; later writes
-//     overwrite earlier hashes).
+//     same manifest bytes (entries are keyed by path).
+//   - An entry that already exists is replaced only when the file on disk
+//     is the new rendering. Otherwise the file still awaits a template or
+//     config change, and moving its ancestor forward would make the next
+//     sync take the old text for a user edit and skip that change.
 //   - Component implementations call this immediately after their
 //     file-write step (whether WriteIfMissing or direct os.WriteFile),
 //     regardless of whether the on-disk file was newly written or
@@ -143,7 +150,17 @@ func RecordInManifest(targetDir string, rendered map[string]string) error {
 		byPath[f.Path] = f.SHA256
 	}
 	for path, body := range rendered {
-		byPath[path] = config.HashContent([]byte(body))
+		hash := config.HashContent([]byte(body))
+		if recorded, ok := byPath[path]; ok && recorded != hash {
+			onDisk, err := fileHash(targetDir, path)
+			if err != nil {
+				return fmt.Errorf("components: RecordInManifest: %w", err)
+			}
+			if onDisk != hash {
+				continue
+			}
+		}
+		byPath[path] = hash
 	}
 
 	paths := make([]string, 0, len(byPath))
@@ -162,6 +179,19 @@ func RecordInManifest(targetDir string, rendered map[string]string) error {
 		return fmt.Errorf("components: RecordInManifest: %w", err)
 	}
 	return nil
+}
+
+// fileHash returns the manifest hash of the file at the slash-form path
+// under root, or "" when there is no such file.
+func fileHash(root, path string) (string, error) {
+	body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", path, err)
+	}
+	return config.HashContent(body), nil
 }
 
 // EnableComponentInConfig flips the schema-v2 `components.<field>` bool

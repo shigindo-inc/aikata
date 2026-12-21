@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-11-21
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -215,6 +215,8 @@ the repository layout in §2 is the **producer**.
 - **`docs/workflows/<domain>.md`** — opt-in collaboration policy; the full
   policy lives here while `AGENTS.md` carries only a pointer
   ([ADR 0026](./docs/adr/0026-workflow-guides-as-opt-in-collaboration-docs.md)).
+  `git.md` renders the rules of the declared `git.mode`
+  ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 - **`docs/design/*.md`** — one-off brand-exploration scaffolds from
   `new app-icon` / `new mascot`; authored once, not regenerated or synced
   ([ADR 0031](./docs/adr/0031-brand-exploration-documents-as-one-off-artifacts.md)).
@@ -326,6 +328,11 @@ workflows:                       # Empty/absent = no workflow guides.
                                  # List axis like stacks / ai_tools, not a
                                  # components: boolean. Enable via
                                  # `aikata enable workflow <domain>`.
+
+git:                             # Optional; requires `git` in workflows.
+    mode: branch                 # direct | branch | worktree (ADR 0053).
+                                 # A declaration, not enforcement. Unknown
+                                 # or missing mode → error.
 
 components:                      # Schema-v2 explicit template-scope flags.
   memory: false                  # See ADR 0016. All default false.
@@ -456,16 +463,15 @@ audience: [human, agent]   # `agent` only for AGENTS.md
 
 ### 6.3.1 Agent skill and plugin distribution
 
-- The first-party surface is **three capability-named skills with thin
-  Claude Code command wrappers** (ADR 0040, ADR 0041, ADR 0043):
-  `manage-docs` (CLI invocation guidance), `track-context` (the in-repo
-  context-maintenance loop), and `refresh-docs` (bring a downstream repo
-  up to the latest aikata). All ship from the single `aikata` marketplace
-  entry and plugin. The plugin adds `commands/manage-docs.md` and
-  `commands/refresh-docs.md`; the skills are `user-invocable: false` to
-  avoid double-listing. Codex / standalone / universal are skill-only and
-  model-invoked (the command surface is Claude Code plugin-only — an
-  accepted platform asymmetry, ADR 0043).
+- The first-party surface is **six capability-named skills** (ADR 0040,
+  ADR 0041, ADR 0043). Three are started by the user: `manage-docs` (CLI
+  invocation guidance), `refresh-docs` (bring a downstream repo up to the
+  latest aikata), and `migrate-structure` (move documents into the
+  recommended layout). Three are `user-invocable: false` and fire from
+  their description: `track-context` (the in-repo context-maintenance
+  loop), `model-feature`, and `adr-inventory`. All ship from the single
+  `aikata` marketplace entry and plugin. The plugin has no commands,
+  because a command hides a skill of the same name (ADR 0055).
 - `dist/universal-skill/<skill>/SKILL.md` is the **single canonical
   source** of each skill's content. Each carries an `agents/openai.yaml`
   with minimal Codex App UI metadata while keeping the skill tool-agnostic.
@@ -479,8 +485,8 @@ audience: [human, agent]   # `agent` only for AGENTS.md
   canonical sources; copies exist only for per-platform discovery
   location, never for content. Repository tests
   (`TestSkillCopiesMatchCanonical`, `TestClaudePluginSkillsAreAutoDiscoverable`,
-  `TestClaudePluginHasCommands`) enforce the copy boundary, layout, and
-  command-wrapper surface.
+  `TestClaudePluginCommandsDoNotShadowSkills`) enforce the copy boundary,
+  layout, and entry points.
 - `.agents/plugins/marketplace.json` exposes the tracked Codex plugin as a
   self-hosted marketplace plugin. Older Codex versions keep using direct
   `.agents/skills/` discovery, which works on CLI `0.125.0`.

@@ -36,7 +36,7 @@ var Workflow Component = workflowComponent{}
 // validation; future domains (release, deploy, incident, review) extend
 // it alongside their templates.
 func bundledWorkflows() []string {
-	return []string{"git"}
+	return []string{config.GitWorkflow}
 }
 
 // Workflows returns the bundled workflow-domain identifiers in sorted
@@ -64,6 +64,10 @@ func (workflowComponent) Status() string { return StatusActive }
 //     on the next sync.
 //   - If aikata.yaml workflows: does not already include the domain, add
 //     it via config.Save (atomic).
+//   - Registering git or writing its guide records `git.mode` (ADR 0053):
+//     ctx.GitMode, else the mode already declared, else the default. A
+//     ctx.GitMode on a project that already has the guide is an error,
+//     because the guide would not change with it.
 //   - A short `## Workflow` pointer is appended to AGENTS.md when it does
 //     not already reference the guide (idempotent).
 //
@@ -105,12 +109,18 @@ func (workflowComponent) Add(ctx AddContext) error {
 
 	cfgHasWorkflow := contains(cfg.Workflows, domain)
 
+	mode, err := resolveGitMode(ctx.GitMode, cfg.Git.Mode, guideRel, fileExists, cfgHasWorkflow)
+	if err != nil {
+		return err
+	}
+	modeChanged := mode != cfg.Git.Mode
+
 	// Always render — the rendered bytes are the manifest ancestor hash
 	// whether or not the on-disk file already exists (same invariant as
 	// the stack / singleFile components). RenderWorkflowGuide is shared
 	// with scaffold's sync upstream rendering so both produce a
 	// byte-identical guide.
-	guideMap, rerr := RenderWorkflowGuide(domain, SingleFileParams{
+	guideMap, rerr := RenderWorkflowGuide(domain, mode, SingleFileParams{
 		Lang:        ctx.Lang,
 		ProjectName: ctx.ProjectName,
 		Clock:       ctx.Clock,
@@ -134,6 +144,11 @@ func (workflowComponent) Add(ctx AddContext) error {
 		}
 		if !cfgHasWorkflow {
 			if _, werr := fmt.Fprintf(w, "Would add %q to .aikata/aikata.yaml workflows:\n", domain); werr != nil {
+				return werr
+			}
+		}
+		if modeChanged {
+			if _, werr := fmt.Fprintf(w, "Would set git.mode: %s in .aikata/aikata.yaml\n", mode); werr != nil {
 				return werr
 			}
 		}
@@ -162,14 +177,25 @@ func (workflowComponent) Add(ctx AddContext) error {
 		return rerr
 	}
 
-	if !cfgHasWorkflow {
-		cfg.Workflows = append(cfg.Workflows, domain)
-		sort.Strings(cfg.Workflows)
+	if !cfgHasWorkflow || modeChanged {
+		if !cfgHasWorkflow {
+			cfg.Workflows = append(cfg.Workflows, domain)
+			sort.Strings(cfg.Workflows)
+		}
+		cfg.Git.Mode = mode
 		if err := config.Save(ctx.TargetDir, cfg); err != nil {
 			return fmt.Errorf("components: workflow: save config: %w", err)
 		}
+	}
+	if !cfgHasWorkflow {
 		if _, werr := fmt.Fprintf(stdout(ctx),
 			"updated .aikata/aikata.yaml workflows: += %q\n", domain); werr != nil {
+			return werr
+		}
+	}
+	if modeChanged {
+		if _, werr := fmt.Fprintf(stdout(ctx),
+			"updated .aikata/aikata.yaml git.mode: %s\n", mode); werr != nil {
 			return werr
 		}
 	}
@@ -195,12 +221,40 @@ func (workflowComponent) Add(ctx AddContext) error {
 	return nil
 }
 
+// resolveGitMode picks the mode the git guide is rendered with and
+// recorded under. An already registered project whose guide is on disk
+// keeps its declaration as is, including none, so that re-running enable
+// never changes a project that predates `git.mode`.
+func resolveGitMode(requested, declared config.GitMode, guideRel string, guideExists, registered bool) (config.GitMode, error) {
+	if requested != "" {
+		if guideExists {
+			first := ""
+			if !registered {
+				first = "run `aikata enable workflow git` without --mode, then "
+			}
+			block, err := config.GitBlock(requested)
+			if err != nil {
+				return "", fmt.Errorf("components: workflow: %w", err)
+			}
+			return "", fmt.Errorf("components: workflow: %s already exists and enable does not rewrite it; to change the mode, %sput this block in .aikata/aikata.yaml in place of any existing `git:` block, then run `aikata sync`:\n\n%s", guideRel, first, block)
+		}
+		return requested, nil
+	}
+	if declared != "" || (guideExists && registered) {
+		return declared, nil
+	}
+	return config.DefaultGitMode, nil
+}
+
 // RenderWorkflowGuide renders the built-in guide for one workflow
 // domain, keyed by its target path docs/workflows/<domain>.md. Shared by
 // the enable-tier Add path and scaffold's sync upstream rendering so the
 // guide a project syncs against is byte-identical to the one `enable`
 // wrote. Unknown domains error rather than rendering nothing.
-func RenderWorkflowGuide(domain string, p SingleFileParams) (map[string]string, error) {
+//
+// An empty mode renders the git guide without a mode section, which is
+// the guide projects had before `git.mode` existed (ADR 0053).
+func RenderWorkflowGuide(domain string, mode config.GitMode, p SingleFileParams) (map[string]string, error) {
 	domain = strings.ToLower(strings.TrimSpace(domain))
 	if !workflowKnown(domain) {
 		return nil, fmt.Errorf("components: workflow: unknown workflow %q (known: %s)", domain, strings.Join(Workflows(), ", "))
@@ -213,9 +267,15 @@ func RenderWorkflowGuide(domain string, p SingleFileParams) (map[string]string, 
 		return nil, fmt.Errorf("components: workflow: %w", err)
 	}
 	tmplPath := langDir + "/" + domain + ".md.tmpl"
+	gitBlock, err := config.GitBlock(mode)
+	if err != nil {
+		return nil, fmt.Errorf("components: workflow: %w", err)
+	}
 	data := map[string]any{
 		"ProjectName": p.ProjectName,
 		"Lang":        p.Lang,
+		"GitMode":     string(mode),
+		"GitBlock":    gitBlock,
 	}
 	content, err := templates.Render(tmplPath, data, p.Clock)
 	if err != nil {

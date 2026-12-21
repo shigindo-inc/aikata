@@ -11,16 +11,83 @@ audience: [human, agent]
 {{.ProjectName}} の共同作業ポリシー。ブランチ・コミット・プルリクエスト・
 レビュー・マージ・リリース・CI ゲートの運用を定める。詳細ワークフローの
 正典は本ファイルであり、`AGENTS.md` はここへのポインタのみを持つ。
+{{- if .GitMode}}
+
+## 運用の形 (Operating mode)
+
+このプロジェクトは `.aikata/aikata.yaml` で `git.mode: {{.GitMode}}` を宣言している。
+
+{{- if eq .GitMode "direct"}}
+
+- `main` でのコミットと、`main` への直接 push をしてよい。
+- フィーチャーブランチ・PR・linked worktree も使える。レビューや作業の分離が
+  必要な変更ではそれらを使う。
+{{- else if eq .GitMode "branch"}}
+
+- すべての変更は PR を通して `main` に入れる。
+- コミットはフィーチャーブランチで行う。ブランチは main の作業ツリーで
+  checkout してよい。linked worktree も使える。
+{{- else if eq .GitMode "worktree"}}
+
+- すべての変更は PR を通して `main` に入れる。
+- コミットは linked worktree の中だけで行う。main の作業ツリーは、読む・
+  ビルドする・テストするために使い、コミットは作らない。
+{{- end}}
+
+形は許す上限であり、必須の手順ではない。`direct` は `branch` で許すことを
+すべて許し、`branch` は `worktree` で許すことをすべて許す。
+
+形は宣言であり、何も強制せず、何の許可も与えない。ブランチ保護・フック・
+エージェントに必要な承認はそのまま効き、厳しいほうの規則に従う。
+
+### 形を変えるとき (Changing the mode)
+{{if eq .GitMode "direct"}}
+- テスター以外の利用者が付いたら `direct` をやめる。
+{{- end}}
+{{- if ne .GitMode "worktree"}}
+- このリポジトリで並行セッションが常態になったら `worktree` にする。
+{{- end}}
+- 形を緩めるかどうかはメンテナーが決める。エージェントは提案だけしてよい。
+- 切り替えるには、`.aikata/aikata.yaml` の `mode` の値を書き換えて
+  `aikata sync` を実行する。`aikata enable workflow git` は既存のガイドを
+  書き換えない。
+
+他のツールがテキストとして読むことがあるので、ブロックは次の形を保つ。
+
+```yaml
+{{.GitBlock -}}
+```
+{{- end}}
 
 ## ブランチ (Branching)
 
+{{if eq .GitMode "direct" -}}
+- **`main` は常にリリース可能な状態を保つ。** 小さな変更は `main` に直接
+  コミットしてよい。レビューが必要な作業や、途中で `main` が壊れる作業は、
+  最新化した `main` から短命ブランチを切って行う。
+{{else -}}
 - **GitHub Flow。** `main` は常にリリース可能な状態を保つ。作業はすべて、
   最新化した `main` から切った短命ブランチで行う。
+{{end -}}
 - **ブランチ名** は `<type>/<short-topic>` 形式。例: `feat/login-form`,
   `fix/null-deref`, `docs/readme-install`。接頭辞に Conventional Commits
   の type を使い、トピックは kebab-case にする。
 - マージ後はブランチを削除する。長命ブランチは避け、`main` から大きく
   乖離させずに切り直す。
+{{- if eq .GitMode "worktree"}}
+
+## ワークツリー (Worktrees)
+
+- **1 worktree = 1 ブランチ = 1 セッション。** 同じ作業ツリーを使うセッションは
+  `HEAD`・index・未コミットの変更も共有するため、他のセッションの作業を自分の
+  コミットに巻き込むことがある。
+- 最新化した `main` から、ブランチごとに作る:
+  `git worktree add --no-track -b <type>/<short-topic> <path> origin/main`
+- 新しい worktree には、ignore されたファイル(インストール済みの依存物や
+  ローカルの環境設定ファイル)が無い。最初にプロジェクトのセットアップ手順を
+  実行する。
+- マージ後は `git worktree remove <path>` で消し、ブランチも削除する。
+{{- end}}
 
 ## コミット (Commits)
 
@@ -35,7 +102,11 @@ audience: [human, agent]
 
 - **小さな PR。** 1 PR = 1 つの論理的変更を基本とし、無関係な作業は分割する。
   レビュアーが diff 全体を一読できる粒度にする。
+{{if eq .GitMode "direct" -}}
+- PR は任意。レビューや議論が必要な変更で開く。
+{{else -}}
 - すべての変更は PR 経由で取り込む。`main` への直接 push はしない。
+{{end -}}
 - PR 説明には「何を・なぜ」変えたかを書き、関連 issue / ADR をリンクする。
 - **Squash マージのみ。** PR は Conventional Commits に従う subject を持つ
   単一の squash コミットとしてマージし、`main` の履歴を線形かつ
@@ -43,6 +114,10 @@ audience: [human, agent]
 
 ## レビューとマージ (Review and merge)
 
+{{if eq .GitMode "direct" -}}
+この節の規則は、PR を通す変更に適用する。
+
+{{end -}}
 - マージ前に最低 1 件の approve を得る。プロジェクトが許す場合、信頼された
   コミッターは CI green を条件に self-merge してよい。
 - マージ前に必須 CI チェックがすべて通っていること(下記参照)。
@@ -64,5 +139,9 @@ audience: [human, agent]
 - 必須チェック(build / lint / test、およびプロジェクト固有のゲート)が
   green でなければ PR をマージできない。red のゲートは提案ではなく
   ブロッカーとして扱う。
+{{- if eq .GitMode "direct"}}
+- 直接 push の前には PR のゲートが無い。`main` へ push する前に、同じチェックを
+  ローカルで実行する。
+{{- end}}
 - `main` を green に保つ。マージで CI が壊れたら、新規作業より修正または
   revert を優先する。
