@@ -85,9 +85,10 @@ user can open.
 ### 5. Preserve decision history
 
 For deprecated or superseded ADRs, keep the historical record and check
-that readers can find the live replacement. Update active references
-to point to the current decision. Review old `updated:` dates against
-document content before changing them.
+that readers can find the live replacement. When nothing replaced a
+deprecated ADR, its status line must say why it ended. Update active
+references to point to the current decision. Review old `updated:` dates
+against document content before changing them.
 
 ### 6. Regenerate tool files
 

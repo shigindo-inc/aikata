@@ -28,6 +28,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   aikata does not enforce it. Projects that declare no mode see no change
   ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 
+### Changed
+
+- `aikata doctor` accepts a `Deprecated` ADR without a replacement when its
+  status line gives the reason, for example
+  `Deprecated — the feature was removed`. A bare `Deprecated`, or one with
+  only a date, is still an error.
+
 ### Fixed
 
 - `aikata list adrs` no longer takes a date-named document linked from a
