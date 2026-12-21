@@ -45,7 +45,7 @@ func TestSync_AcceptOneResolvedConflict(t *testing.T) {
 		return buf.String(), err
 	}
 	for _, name := range []string{"README.md", "SPEC.md"} {
-		write(name, append(read(name), []byte("\nLocal edit.\n")...))
+		write(name, []byte("# Mine\n"))
 	}
 	if _, err := run("--lang", "ja"); err == nil {
 		t.Fatal("expected conflicts after switching the upstream language")

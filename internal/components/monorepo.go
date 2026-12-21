@@ -53,7 +53,7 @@ func (monorepoComponent) Add(ctx AddContext) error {
 	if err != nil {
 		return err
 	}
-	if err := RecordInManifest(ctx.TargetDir, rendered); err != nil {
+	if err := RecordInManifest(ctx.TargetDir, ctx.Now(), rendered); err != nil {
 		return err
 	}
 	if err := EnableComponentInConfig(ctx.TargetDir, "monorepo"); err != nil {

@@ -173,7 +173,7 @@ func (workflowComponent) Add(ctx AddContext) error {
 	}
 
 	// Record the guide in the manifest unconditionally (ADR 0014).
-	if rerr := RecordInManifest(ctx.TargetDir, map[string]string{guideRel: rendered}); rerr != nil {
+	if rerr := RecordInManifest(ctx.TargetDir, ctx.Now(), map[string]string{guideRel: rendered}); rerr != nil {
 		return rerr
 	}
 

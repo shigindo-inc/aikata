@@ -249,12 +249,12 @@ aikata sync
 ```
 
 `aikata sync` performs a 3-way diff-merge between your project's
-current state, the templates as they were when aikata first wrote
-them (recorded in `.aikata/manifest.yaml`), and the freshly rendered
-upstream templates. User edits are preserved; upstream-only changes
-auto-apply; true conflicts are written back with git-merge-style
-markers (`<<<<<<<`, `|||||||`, `=======`, `>>>>>>>`) for manual
-resolution.
+current state, the templates as your project last received them
+(recorded in `.aikata/manifest.yaml`), and the freshly rendered
+upstream templates. The merge works line by line: your edits stay, and
+template changes to other lines are applied. Where both changed the same
+lines, git-merge-style markers (`<<<<<<<`, `|||||||`, `=======`,
+`>>>>>>>`) go around those lines for manual resolution.
 
 - `aikata sync --dry-run` previews the merge plan without writing.
 - `aikata sync --rebaseline` seeds a manifest from the current upstream
@@ -281,8 +281,9 @@ sync:
 Such paths report the `owned` status and are never compared,
 conflict-markered, overwritten, or manifest-tracked.
 
-See [ADR 0011](./docs/adr/0011-aikata-sync-design.md) and
-[ADR 0025](./docs/adr/0025-sync-divergent-file-preservation.md) for the full
+See [ADR 0011](./docs/adr/0011-aikata-sync-design.md),
+[ADR 0025](./docs/adr/0025-sync-divergent-file-preservation.md), and
+[ADR 0061](./docs/adr/0061-manifest-holds-the-template-text.md) for the full
 merge contract.
 
 ### Monorepo layout (v0.6+)
@@ -410,8 +411,10 @@ Then regenerate tool-specific artifacts:
 aikata generate
 ```
 
-`aikata generate` overwrites generated tool-specific artifacts such as
-`CLAUDE.md`; keep canonical instructions in `AGENTS.md`.
+`aikata generate` overwrites the files it generated, such as `CLAUDE.md`,
+including edits made to them; keep canonical instructions in `AGENTS.md`. If
+one of those paths holds a file aikata did not generate, or a symbolic link,
+it writes nothing and tells you which path to resolve.
 
 ---
 
@@ -492,6 +495,8 @@ aikata generate
   - [0057 — Check the Working State File](./docs/adr/0057-check-the-working-state-file.md)
   - [0058 — Sync Options Change the Project](./docs/adr/0058-sync-options-change-the-project.md)
   - [0059 — List Every Instruction File Claude Code Loads](./docs/adr/0059-list-every-claude-code-instruction-file.md)
+  - [0060 — Generate Replaces Only Its Own Files](./docs/adr/0060-generate-replaces-only-its-own-files.md)
+  - [0061 — The Manifest Holds the Template Text](./docs/adr/0061-manifest-holds-the-template-text.md)
 
 ### AI-tool entry points
 

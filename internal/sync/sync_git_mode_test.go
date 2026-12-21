@@ -72,7 +72,7 @@ func TestRun_GitMode_SwitchSurvivesReenable(t *testing.T) {
 	}
 }
 
-func TestRun_GitMode_SwitchConflictsWithEditedGuide(t *testing.T) {
+func TestRun_GitMode_SwitchKeepsEditOfGuide(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
 	enableWorkflowGit(t, root)
@@ -83,11 +83,11 @@ func TestRun_GitMode_SwitchConflictsWithEditedGuide(t *testing.T) {
 	setGitMode(t, root, config.GitModeDirect)
 
 	res := runSync(t, root, Options{})
-	if got := statusOf(res, gitGuideRel); got != StatusConflict {
-		t.Errorf("status = %q, want %q", got, StatusConflict)
+	if got := statusOf(res, gitGuideRel); got != StatusMerged {
+		t.Errorf("status = %q, want %q", got, StatusMerged)
 	}
-	if !strings.Contains(readGuide(t, root), "Our own rule.") {
-		t.Error("the user's edit must stay in the file")
+	if guide := readGuide(t, root); !strings.Contains(guide, "Our own rule.") || !strings.Contains(guide, "`git.mode: direct`") {
+		t.Errorf("the guide must have the user's edit and the new mode:\n%s", guide)
 	}
 }
 

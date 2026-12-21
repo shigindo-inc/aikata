@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -78,15 +77,15 @@ func (c AddContext) Now() time.Time {
 
 // RecordInManifest registers the given (path → content) entries in
 // `.aikata/manifest.yaml` so a subsequent `aikata sync` recognises
-// them as aikata-managed templates (see ADR 0014). Hashes recorded are
-// the SHA-256 of the freshly-rendered template content — which makes
-// any on-disk customisation register as `user-only-edit` on the next
-// sync rather than `upstream-added`.
+// them as aikata-managed templates (see ADR 0014). What it records is the
+// freshly rendered template, printed on the date of now — which makes any
+// on-disk customisation register as `user-only-edit` on the next sync
+// rather than `upstream-added`.
 //
 // Contract:
 //
 //   - Loads the existing manifest if present and merges; absent →
-//     seeds a fresh manifest with version=1, preset="standard", lang
+//     seeds a fresh manifest with preset="standard", lang
 //     from `.aikata/aikata.yaml`. The chosen defaults are conservative
 //     and match what the rebaseline path does for legacy projects.
 //   - Empty `rendered` map is a no-op (returns nil without I/O).
@@ -104,7 +103,7 @@ func (c AddContext) Now() time.Time {
 //   - Components that author no files (ai_tool, adr) must not call
 //     this. Stack only calls it when it actually emitted the stack
 //     guide.
-func RecordInManifest(targetDir string, rendered map[string]string) error {
+func RecordInManifest(targetDir string, now time.Time, rendered map[string]string) error {
 	if len(rendered) == 0 {
 		return nil
 	}
@@ -143,38 +142,22 @@ func RecordInManifest(targetDir string, rendered map[string]string) error {
 			Version: config.ManifestVersion,
 			Preset:  "standard",
 			Lang:    lang,
+			Files:   make(map[string]config.Rendering, len(rendered)),
 		}
 	}
 
-	byPath := make(map[string]string, len(m.Files)+len(rendered))
-	for _, f := range m.Files {
-		byPath[f.Path] = f.SHA256
-	}
-	for path, body := range rendered {
-		hash := config.HashContent([]byte(body))
-		if recorded, ok := byPath[path]; ok && recorded != hash {
-			onDisk, err := fileHash(targetDir, path)
+	for path, text := range rendered {
+		if recorded, ok := m.Files[path]; ok && recorded.Text != text {
+			onDisk, err := renderedPart(targetDir, path)
 			if err != nil {
 				return fmt.Errorf("components: RecordInManifest: %w", err)
 			}
-			if onDisk != hash {
+			if onDisk != text {
 				continue
 			}
 		}
-		byPath[path] = hash
+		m.Files[path] = config.Rendering{Date: config.RenderDate(now), Text: text}
 	}
-
-	paths := make([]string, 0, len(byPath))
-	for p := range byPath {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
-
-	files := make([]config.ManifestFile, 0, len(paths))
-	for _, p := range paths {
-		files = append(files, config.ManifestFile{Path: p, SHA256: byPath[p]})
-	}
-	m.Files = files
 
 	if err := config.SaveManifest(targetDir, m); err != nil {
 		return fmt.Errorf("components: RecordInManifest: %w", err)
@@ -182,9 +165,10 @@ func RecordInManifest(targetDir string, rendered map[string]string) error {
 	return nil
 }
 
-// fileHash returns the manifest hash of the file at the slash-form path
-// under root, or "" when there is no such file.
-func fileHash(root, path string) (string, error) {
+// renderedPart returns the part of the file at the slash-form path under
+// root that a template can equal: the managed block of a file that has one,
+// otherwise the whole file. It is "" when there is no such file.
+func renderedPart(root, path string) (string, error) {
 	body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
@@ -192,13 +176,12 @@ func fileHash(root, path string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", path, err)
 	}
-	// The manifest hashes a managed block without its markers.
 	if managed.IsAppendPath(path) {
 		if block, ok := managed.BlockBody(body); ok {
-			body = block
+			return string(block), nil
 		}
 	}
-	return config.HashContent(body), nil
+	return string(body), nil
 }
 
 // EnableComponentInConfig flips the schema-v2 `components.<field>` bool

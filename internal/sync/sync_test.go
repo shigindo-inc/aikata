@@ -98,25 +98,10 @@ func TestRun_UpstreamApplied_WhenManifestStale(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
 
-	// Mutate the manifest to record a stale hash for AGENTS.md so the
+	// Mutate the manifest to record an old template for AGENTS.md so the
 	// merge thinks upstream evolved while the user did not edit.
-	manifest, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	for i, f := range manifest.Files {
-		if f.Path == "AGENTS.md" {
-			manifest.Files[i].SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
-		}
-	}
-	if err := config.SaveManifest(root, manifest); err != nil {
-		t.Fatalf("save manifest: %v", err)
-	}
-	// Note: this simulates "upstream changed" because the manifest's
-	// recorded ancestor hash no longer matches both current and
-	// upstream (both of which are still the live template content).
-	// The current file does not match the (fake) ancestor, but it
-	// does match upstream — that lands in StatusBothMatch.
+	setRecorded(t, root, "AGENTS.md", "old template\n")
+	// The file on disk already equals the current template.
 
 	result, err := Run(Options{Root: root, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}})
 	if err != nil {
@@ -151,18 +136,7 @@ func TestRun_TrueConflict_WritesMarkers(t *testing.T) {
 	if err := os.WriteFile(specPath, userContent, 0o644); err != nil {
 		t.Fatalf("write user edit: %v", err)
 	}
-	manifest, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	for i, f := range manifest.Files {
-		if f.Path == "SPEC.md" {
-			manifest.Files[i].SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
-		}
-	}
-	if err := config.SaveManifest(root, manifest); err != nil {
-		t.Fatalf("save manifest: %v", err)
-	}
+	setRecorded(t, root, "SPEC.md", "old template\n")
 
 	result, err := Run(Options{Root: root, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}})
 	if err != nil {
@@ -205,18 +179,7 @@ func TestRun_DryRun_NoWrites(t *testing.T) {
 		t.Fatalf("read SPEC.md: %v", err)
 	}
 	// Tamper with manifest for conflict scenario.
-	manifest, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	for i, f := range manifest.Files {
-		if f.Path == "SPEC.md" {
-			manifest.Files[i].SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
-		}
-	}
-	if err := config.SaveManifest(root, manifest); err != nil {
-		t.Fatalf("save manifest: %v", err)
-	}
+	setRecorded(t, root, "SPEC.md", "old template\n")
 	if err := os.WriteFile(specPath, []byte("# user-divergent\n"), 0o644); err != nil {
 		t.Fatalf("write user edit: %v", err)
 	}
@@ -265,9 +228,8 @@ func TestRun_Rebaseline_SeedsManifest(t *testing.T) {
 // motivated v0.6.1: with a pre-v0.5 project that has *customised*
 // source files, --rebaseline must NOT touch those files. The bytes on
 // disk before and after the rebaseline run must be byte-identical.
-// Also asserts that the manifest's recorded hash for the customised
-// file equals the *upstream rendering's* hash (not the customised
-// content's hash) — that's what makes the next sync classify the
+// Also asserts that the manifest records the *upstream rendering* of the customised
+// file (not the customised content) — that's what makes the next sync classify the
 // customisation as `user-only-edit`.
 func TestRun_Rebaseline_PreservesUserEdits(t *testing.T) {
 	root := t.TempDir()
@@ -297,27 +259,13 @@ func TestRun_Rebaseline_PreservesUserEdits(t *testing.T) {
 		t.Errorf("rebaseline modified AGENTS.md:\nbefore=%q\nafter =%q", customContent, after)
 	}
 
-	// Manifest must record the upstream rendering's hash for AGENTS.md,
-	// not the customised content's hash. This is the key invariant: on
+	// Manifest must record the upstream rendering of AGENTS.md, not the
+	// customised content. This is the key invariant: on
 	// the next sync, current (custom) != ancestor (upstream) → classified
 	// as user-only-edit and preserved.
-	m, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest after rebaseline: %v", err)
-	}
-	customHash := config.HashContent(customContent)
-	var agentsEntry *config.ManifestFile
-	for i, f := range m.Files {
-		if f.Path == "AGENTS.md" {
-			agentsEntry = &m.Files[i]
-			break
-		}
-	}
-	if agentsEntry == nil {
-		t.Fatalf("AGENTS.md missing from rebaselined manifest: %+v", m.Files)
-	}
-	if agentsEntry.SHA256 == customHash {
-		t.Errorf("manifest recorded customised hash as ancestor — next sync would overwrite it. got=%s", agentsEntry.SHA256)
+	recorded := recordedText(t, root, "AGENTS.md")
+	if recorded == "" || recorded == string(customContent) {
+		t.Errorf("recorded %q as the ancestor, want the template: the next sync would overwrite the edits", recorded)
 	}
 }
 
@@ -467,11 +415,7 @@ func TestRun_UpstreamRemoved_DoesNotDelete(t *testing.T) {
 }
 
 func TestInferFlags_PresenceBased(t *testing.T) {
-	m := config.Manifest{Files: []config.ManifestFile{
-		{Path: "AGENTS.md"},
-		{Path: "docs/memory/README.md"},
-		{Path: "UI.md"},
-	}}
+	m := manifestWith("AGENTS.md", "docs/memory/README.md", "UI.md")
 	var flags scaffold.Options
 	inferFlags(m, &flags)
 	if !flags.WithMemory || !flags.WithUI {

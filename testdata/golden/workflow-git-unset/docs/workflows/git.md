@@ -41,6 +41,9 @@ canonical source for the detailed workflow — `AGENTS.md` only points here.
 - **Squash-only merge.** A PR merges as a single squashed commit whose
   subject follows Conventional Commits, keeping `main` history linear and
   one-commit-per-change.
+- **Check the PR before you delete its branch.** `git branch --merged` does
+  not list squash-merged branches. Delete the branch only if the PR is merged
+  and the branch has no commits that the PR did not include.
 
 ## Review and merge
 

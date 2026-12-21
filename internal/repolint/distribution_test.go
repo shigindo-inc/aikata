@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/shigindo-inc/aikata/internal/docmeta"
 )
 
 // firstPartySkills is the capability-named skill surface (ADR 0043) shipped
@@ -46,6 +48,31 @@ func TestSkillCopiesMatchCanonical(t *testing.T) {
 			"dist/universal-skill/"+skill+"/agents/openai.yaml",
 			"dist/codex/plugin/skills/"+skill+"/agents/openai.yaml",
 		)
+	}
+}
+
+// TestSkillLinksStayInsideTheSkill keeps skills readable after install:
+// only the skill's own directory is copied, so a relative link to a file of
+// this repository leads nowhere.
+func TestSkillLinksStayInsideTheSkill(t *testing.T) {
+	root := repoRoot(t)
+
+	for _, skill := range firstPartySkills {
+		dir := filepath.Join(root, "dist", "universal-skill", skill)
+		body, err := os.ReadFile(filepath.Join(dir, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, link := range docmeta.ExtractLinks(body) {
+			target := filepath.FromSlash(link.Target)
+			if !filepath.IsLocal(target) {
+				t.Errorf("%s/SKILL.md:%d: %s leaves the skill's directory", skill, link.Line, link.Raw)
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(dir, target)); err != nil {
+				t.Errorf("%s/SKILL.md:%d: %s: %v", skill, link.Line, link.Raw, err)
+			}
+		}
 	}
 }
 

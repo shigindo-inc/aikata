@@ -213,9 +213,11 @@ scaffolds with no durable schema change:
 
 **Must check**:
 
-- Every file `AGENTS.md` links to exists.
-- Every ADR declares its decision on a body `**Status**` / `**状態**`
-  line. A `Deprecated` ADR references its replacement or, when nothing
+- Every file that a document links to exists: an error in the root
+  `AGENTS.md`, a warning elsewhere. Links in code are examples and are not
+  checked.
+- Every ADR declares its decision on a body `**Status**` / `**状態**` /
+  `**ステータス**` line. A `Deprecated` ADR references its replacement or, when nothing
   replaced it, gives the reason on that line.
   Frontmatter `status` is the document lifecycle on ADRs too: a decision
   word there (`proposed`, `accepted`, `active`, `superseded`,
@@ -233,7 +235,7 @@ scaffolds with no durable schema change:
   lines (warning, [ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
 - Every markdown file has the required frontmatter keys.
 
-**Scope**: The Markdown-walking checks (frontmatter / updated / glossary)
+**Scope**: The Markdown-walking checks (frontmatter / links / updated / glossary)
 validate **only the document surface aikata manages** by default — the
 canonical top-level documents, the known `docs/` subtrees (`adr`,
 `memory`, `stacks`, `tasks`, `workflows`, `design`), and any
@@ -324,6 +326,9 @@ where each `tools` entry lists `files` (`path`, `bytes`,
 
 - Read `.aikata/aikata.yaml` and determine enabled AI tools.
 - For each enabled tool, emit its expected file(s).
+- Replace only files that aikata generated. If a target is any other file, or
+  a symbolic link is in its path, write nothing, name every such path, and
+  exit 2 ([ADR 0060](./docs/adr/0060-generate-replaces-only-its-own-files.md)).
 - Add generated artifact paths to `.gitignore` of the **target project** by
   default (see Do-No-Harm policy for the exception in aikata itself).
 
@@ -356,18 +361,21 @@ the update operation. See
 
 - Detect template version drift between bundled templates and the user's
   files.
-- Present diffs interactively with accept / reject per hunk.
+- Merge line by line. Edits to different lines are combined (`merged`); only
+  lines that both the user and the template changed get conflict markers.
+  The manifest holds the template text that each file last received
+  ([ADR 0061](./docs/adr/0061-manifest-holds-the-template-text.md)).
 - Preserve user edits (no silent overwrite) — **durably**, across
   repeated syncs. A user-edited / upstream-unchanged file
   (`user-only-edit`) keeps its divergence on every run; the manifest
   ancestor is regenerated from the upstream rendering, never from the
   post-merge on-disk bytes (ADR 0025 D1).
-- Treat a template whose rendering differs only by the date as unchanged,
-  and record every file that did not conflict even when others did
+- Treat a template whose rendering differs only by the date as unchanged
+  (ADR 0061), and record every file that did not conflict even when others did
   ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
 - Leave existing conflict markers untouched on retry. After all markers
   are removed from a manually resolved file, `--accept-conflict <path>`
-  records the current upstream hash for that path alone. See
+  records the current template for that path alone. See
   [ADR 0048](./docs/adr/0048-accept-sync-conflicts-per-file.md).
 - Change the project with `--preset`, `--lang`, and `--with-monorepo`: a run
   that writes saves them and names each change. `.aikata/aikata.yaml` owns the
@@ -426,7 +434,7 @@ Q-INTEROP-03.
   `manifest.yaml`).
 - Existing files — including hand-edited ones — are left byte-for-byte
   untouched (`components.WriteIfMissing`).
-- The manifest is rebuilt from the rendered (upstream) hashes
+- The manifest is rebuilt from the rendered (upstream) text
   (`components.RecordInManifest`), so a hand-edited file's ancestor is the
   upstream rendering and a subsequent `aikata sync` classifies it as
   `user-only-edit` and preserves it.

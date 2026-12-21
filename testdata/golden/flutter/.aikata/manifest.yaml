@@ -1,26 +1,739 @@
-version: 1
+version: 2
 preset: flutter
 lang: en
 files:
-    - path: .gitignore
-      sha256: 4accba7231ac889538bc4d233e12ee8914c0cc3c44605befb8f1c2c074b64117
-    - path: AGENTS.md
-      sha256: 7bd57fb257eb5a8041cc0a8f612349b554fb789e515d5a5c7998642b7ca5c52f
-    - path: ARCHITECTURE.md
-      sha256: 829d7c40acbd154a83089773b3da46b83da4f53ac746dd662de7b0c32f40f9b5
-    - path: GLOSSARY.md
-      sha256: c543aae96ff420ccba2c3d28958dbd084716651b4421919046b486a1eebbe0ab
-    - path: README.md
-      sha256: 491bdf8281757678e7a88a200d8d0e60731cc4521bb22738c6ba25976601a3f1
-    - path: ROADMAP.md
-      sha256: b7273f42d86cc3f07bb1fb34af2d498526308c3306038f7fad1507e52b55b035
-    - path: SPEC.md
-      sha256: 63d3dbc46909b4b333ab6f1d09977aea677bbdfb032cd10dbc14c52d56759f1f
-    - path: docs/adr/0001-record-architecture-decisions.md
-      sha256: d01d6255ec1d111509708059ca525cea28ac80fac9b2a9be0547d753dba8ce42
-    - path: docs/stacks/flutter.md
-      sha256: 09938141a3a1f196fc6ea4168d6d5a01ba60346465e6f2ad4204dd42e11b6e08
-    - path: docs/tasks/current.md
-      sha256: 7635be7ad2df364533abd0021f1a284c5141cef3ef437516f64bb1497eae0afa
-    - path: docs/troubleshooting.md
-      sha256: 576fc5473a31986bc8828d5ba9dc6e2cca82d3a94bf123716a7fcb8a177e6876
+    .gitignore:
+        date: "2026-05-21"
+        text: |
+            # --- Secrets ---
+            .env
+            .env.local
+
+            # --- aikata working files ---
+            # Proposals from `aikata init` against existing directories (transient).
+            /.aikata-proposed/
+
+            # --- AI tool-generated artifacts ---
+            # Regenerable from canonical AGENTS.md via `aikata generate`. To commit
+            # one of them, add a line such as `!CLAUDE.md` below this block.
+            CLAUDE.md
+            .cursor/rules/
+            .github/copilot-instructions.md
+            GEMINI.md
+            .windsurfrules
+    AGENTS.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: agent
+            ---
+
+            # Agent Instructions for samplekata
+
+            ## 1. Project overview
+
+            See [SPEC.md](./SPEC.md) for the what and why. Technical structure lives
+            in [ARCHITECTURE.md](./ARCHITECTURE.md). Domain vocabulary is pinned in
+            [GLOSSARY.md](./GLOSSARY.md).
+
+            ## 2. Before you start
+
+            Read in this order (markdown auto-numbers; the `1.` prefix is intentional):
+
+            1. [README.md](./README.md) — overview
+            1. **This file (AGENTS.md)** — operating rules
+            1. [SPEC.md](./SPEC.md) — requirements
+            1. [ARCHITECTURE.md](./ARCHITECTURE.md) — technical structure
+            1. [GLOSSARY.md](./GLOSSARY.md) — terminology
+            1. [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) — stack-specific rules
+            1. [`docs/tasks/current.md`](./docs/tasks/current.md) — short-term working state
+
+            ## 3. Navigation matrix
+
+            | Task type | Files to read first |
+            |---|---|
+            | Implement a new widget / screen | `SPEC.md`, `docs/stacks/flutter.md` |
+            | Add or modify state management | `ARCHITECTURE.md`, `docs/stacks/flutter.md` |
+            | Fix a bug | `docs/tasks/current.md`, related tests under `test/` |
+            | Record a design decision | new file under `docs/adr/`, follow [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) |
+            | Update terminology | `GLOSSARY.md`, then grep for outdated forms |
+            | Diagnose a hairy problem | `docs/troubleshooting.md` first |
+
+            ## 4. Hard rules
+
+            - **Never commit secrets.** Reference patterns in `.env.example`.
+            - **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when work
+              starts and finishes. One person or agent owns the file: you, if you work
+              alone. Others send their updates to the owner.
+            - **Add tests** for new code: widget tests under `test/` mirror `lib/`.
+              Run `flutter test` before declaring work complete.
+            - **Run `flutter analyze`** before commit. Zero warnings is the bar.
+            - **Respect null safety** — no `!` to silence non-null assertions
+              without a comment justifying it.
+            - **Use [Conventional Commits](https://www.conventionalcommits.org/)** —
+              types: feat, fix, docs, style, refactor, test, chore, perf, ci, build.
+            - **No AI signatures in commits** — describe the change, not the tooling.
+            - **Record design decisions as ADRs** under [`docs/adr/`](./docs/adr/) —
+              follow the format defined in
+              [ADR 0001](./docs/adr/0001-record-architecture-decisions.md).
+            - **Update [GLOSSARY.md](./GLOSSARY.md)** when introducing new domain
+              terms.
+
+            ## 5. Context slots
+
+            Keep these slots separate:
+
+            | Slot | Lifetime | Use for |
+            |---|---|---|
+            | `AGENTS.md` | Long, invariant | Rules that must always hold |
+            | `docs/tasks/current.md` | Short, rewriteable | Current in-flight work state |
+            | `docs/adr/` | Permanent | Design decisions and their rationale |
+
+            Do not use `docs/tasks/current.md` as a backlog or task archive. Move
+            durable information out of it before handoff.
+
+            An `Accepted` ADR records a decision. It does not show that the code follows
+            it yet. If the two differ, look for a later ADR and for open work. If neither
+            explains the difference, ask the maintainer before you change the code or
+            write a new ADR.
+
+            ## 6. When stuck
+
+            In order of preference:
+
+            1. Check [`docs/troubleshooting.md`](./docs/troubleshooting.md) — the
+               problem may already be documented.
+            2. Check [`docs/adr/`](./docs/adr/) for past architectural decisions on
+               the topic.
+            3. Check [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) for
+               stack-specific guidance.
+            4. Ask the maintainer, and write the question down where they will see
+               it, rather than silently guessing on an architecturally relevant point.
+    ARCHITECTURE.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ARCHITECTURE — How
+
+            > This document explains **how** samplekata is built. For the
+            > **what / why**, read [SPEC.md](./SPEC.md). Individual decisions live
+            > under [`docs/adr/`](./docs/adr/). For Flutter-specific conventions
+            > (lints, state management choice, build_runner usage, null-safety
+            > stance), read [`docs/stacks/flutter.md`](./docs/stacks/flutter.md).
+
+            ---
+
+            ## 1. Implementation language & runtime
+
+            - **Dart** 3.x with **Flutter** 3.x (channel: _TODO — stable | beta_).
+            - Minimum SDK constraints pinned in `pubspec.yaml`.
+
+            ## 2. Repository layout
+
+            ```
+            samplekata/
+            ├── README.md
+            ├── AGENTS.md
+            ├── SPEC.md
+            ├── ARCHITECTURE.md
+            ├── GLOSSARY.md
+            ├── .gitignore
+            ├── .aikata/
+            │   └── aikata.yaml
+            ├── docs/
+            │   ├── adr/
+            │   │   └── 0001-record-architecture-decisions.md
+            │   ├── stacks/
+            │   │   └── flutter.md
+            │   ├── tasks/
+            │   │   └── current.md
+            │   └── troubleshooting.md
+            ├── lib/
+            │   └── main.dart           # app entry; widget tree starts here
+            ├── test/
+            │   └── …                   # mirrors lib/ one-to-one
+            ├── pubspec.yaml
+            ├── analysis_options.yaml   # lints (see docs/stacks/flutter.md)
+            └── (platform dirs: ios/, android/, web/, macos/, linux/, windows/)
+            ```
+
+            _TODO: extend with the source-code tree once it exists._
+
+            ## 3. Major components
+
+            _TODO: list the major feature folders under `lib/` (one per screen or
+            domain) and describe each in a short paragraph._
+
+            ## 4. Data flow
+
+            _TODO: describe how data moves through the app. State management
+            choice (Provider / Riverpod / Bloc / etc.) is captured in an ADR; the
+            rationale lives in `docs/stacks/flutter.md`._
+
+            ## 5. Dependencies
+
+            _TODO: list pub.dev packages with a one-line justification each.
+            Prefer published-by-flutter.dev or popular long-maintained packages.
+            Discourage thin wrappers around the stdlib._
+
+            ## 6. Error handling & logging
+
+            _TODO: describe the error-wrapping convention (Result / Either /
+            exceptions), exit / crash policy, and the logger of record._
+
+            ## 7. Testing strategy
+
+            - **Unit tests** under `test/`, mirroring `lib/` one-to-one.
+            - **Widget tests** for any custom widget exposed in `lib/`.
+            - **Golden tests** for any pixel-critical UI (use `flutter_test`'s
+              `matchesGoldenFile`).
+            - **Integration tests** under `integration_test/` for cross-screen
+              flows.
+            - CI runs `flutter analyze` then `flutter test` (and
+              `flutter test --machine integration_test/` when present).
+
+            ## 8. Distribution & releases
+
+            _TODO: describe how artifacts are packaged and delivered
+            (TestFlight / Google Play internal / Web hosting / etc.)._
+    GLOSSARY.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Glossary
+
+            Terminology used across samplekata documentation and source code.
+            Entries marked **(domain)** are project-specific concepts; the rest are
+            industry-standard terms whose interpretation is fixed here to reduce
+            ambiguity for both humans and LLMs.
+
+            > **Why this file matters**: pinning vocabulary in one place reduces
+            > translation drift in LLM output and helps reviewers spot terminology
+            > mismatches.
+
+            ---
+
+            ## A
+
+            ### ADR — Architecture Decision Record
+
+            A short markdown document that captures a single architectural decision,
+            its context, and its consequences. Stored under `docs/adr/` with the
+            file name pattern `NNNN-title.md`. Format follows
+            [`docs/adr/0001-record-architecture-decisions.md`](./docs/adr/0001-record-architecture-decisions.md).
+
+            ### agent
+
+            An LLM-driven coding assistant (Claude Code, Cursor, Codex, Gemini CLI,
+            Copilot, Windsurf, …) that reads this project's documentation and
+            produces or edits code.
+
+            ---
+
+            ## B
+
+            ### BuildContext
+
+            A handle to the location of a widget in the widget tree. Used to look
+            up inherited widgets (theme, navigator, providers, etc.). Holding a
+            `BuildContext` across an `await` boundary is unsafe — always check
+            `mounted` afterwards.
+
+            ---
+
+            ## C
+
+            ### canonical source
+
+            The **single source of truth** for a piece of information. When a
+            generated artifact diverges from its canonical source, the canonical
+            source wins.
+
+            ### Conventional Commits
+
+            Commit message convention (`<type>(<scope>): <subject>`). Mandatory in
+            this project; see [AGENTS.md](./AGENTS.md).
+
+            ---
+
+            ## F
+
+            ### frontmatter
+
+            The YAML block at the top of a markdown file delimited by `---`. This
+            project uses frontmatter for cross-document metadata: `project`,
+            `status`, `version`, `updated`, `audience`.
+
+            ---
+
+            ## N
+
+            ### null safety
+
+            Dart's compile-time guarantee that non-nullable types cannot hold
+            `null`. Use `?` for nullable types and prefer `late` over `?` when the
+            non-nullness is invariant after initialization. Avoid `!` (force
+            non-null) without a comment justifying it.
+
+            ---
+
+            ## S
+
+            ### state management
+
+            The mechanism for sharing mutable state across the widget tree.
+            samplekata's chosen approach is captured in an ADR and explained
+            in [`docs/stacks/flutter.md`](./docs/stacks/flutter.md).
+
+            ---
+
+            ## W
+
+            ### widget
+
+            The composable building block of the Flutter UI. A widget is an
+            immutable description; the framework materializes it into mutable
+            `Element` and `RenderObject` instances. See
+            [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) for the
+            project's widget-authoring rules.
+
+            ---
+
+            ## (your terms)
+
+            _TODO: replace this placeholder with the domain terms that matter to
+            samplekata._
+    README.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # samplekata
+
+            > One-line description of samplekata (a Flutter project) goes here.
+
+            This project was scaffolded with
+            [aikata](https://github.com/shigindo-inc/aikata) — the `flutter` preset.
+
+            ## Read first
+
+            | Read for… | Document |
+            |---|---|
+            | What & Why | [SPEC.md](./SPEC.md) |
+            | How (technical) | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+            | Terminology | [GLOSSARY.md](./GLOSSARY.md) |
+            | Agent rules | [AGENTS.md](./AGENTS.md) |
+            | Stack-specific rules | [docs/stacks/flutter.md](./docs/stacks/flutter.md) |
+
+            ### Decisions & design
+
+            - [`docs/adr/`](./docs/adr/) — Architecture Decision Records.
+
+            ### Operational notes (frequently changed)
+
+            - [`docs/tasks/current.md`](./docs/tasks/current.md) — current in-flight work.
+            - [`docs/troubleshooting.md`](./docs/troubleshooting.md) — known pitfalls.
+
+            ## Quickstart
+
+            ```bash
+            flutter pub get
+            flutter analyze
+            flutter test
+            flutter run
+            ```
+
+            ## Configuration
+
+            aikata stores its own settings under [`.aikata/aikata.yaml`](./.aikata/aikata.yaml).
+            Environment variables expected by samplekata are documented in
+            `.env.example`.
+
+            ## License
+
+            (unspecified — add a `LICENSE` file before publishing)
+    ROADMAP.md:
+        date: "2026-05-21"
+        text: "---\nproject: samplekata\nstatus: draft\nversion: 0.0.1\nupdated: 2026-05-21\naudience: [human, agent]\n---\n\n# ROADMAP — samplekata\n\n> This document outlines **where samplekata is going** in rough\n> order. For **what & why**, read [SPEC.md](./SPEC.md). For **how**,\n> read [ARCHITECTURE.md](./ARCHITECTURE.md).\n>\n> Update this file whenever priorities shift. Agents read it to\n> understand current focus and upcoming work.\n\n---\n\n## How to read this file\n\n- **Milestones** group related work that ships together. They are not\n  promises — order changes as we learn.\n- **Status icons**: `✅` shipped, `\U0001F7E1` in progress, `⬜` planned,\n  `❄️` deferred.\n- Items inside a milestone are roughly ordered by priority.\n\n---\n\n## v0.1 — Foundations\n\n⬜ _TODO: describe the minimum-viable end-to-end behaviour._\n\n- ⬜ TODO: first feature\n- ⬜ TODO: second feature\n\n## v0.2 — _TODO: next milestone name_\n\n⬜ _TODO: what does this milestone unlock?_\n\n- ⬜ TODO\n\n## v1.0 — Stable surface\n\n⬜ _TODO: what does \"stable\" mean for samplekata?_\n\n- ⬜ TODO: public API freeze\n- ⬜ TODO: documented upgrade path\n\n---\n\n## Out of scope\n\n_TODO: list adjacent ideas that are explicitly **not** planned. This\nhelps reviewers and agents avoid suggesting them._\n\n- _TODO_\n\n---\n\n## Updating this file\n\n- Move done items to a `## Shipped` section or annotate them with `✅`\n  and the release tag.\n- When a milestone changes shape, prefer renaming over deletion so\n  history stays readable.\n- Run `aikata sync` periodically to pick up template improvements.\n"
+    SPEC.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # SPEC — samplekata
+
+            > This document describes **what** samplekata does and **why**.
+            > For the **how**, read [ARCHITECTURE.md](./ARCHITECTURE.md). For
+            > terminology, read [GLOSSARY.md](./GLOSSARY.md). For Flutter-specific
+            > conventions, read [docs/stacks/flutter.md](./docs/stacks/flutter.md).
+
+            ---
+
+            ## 1. Purpose
+
+            ### 1.1 One-line statement
+
+            > samplekata is _TODO: replace this with the one-line product
+            > statement._
+
+            ### 1.2 Problem statement
+
+            _TODO: describe the problem this app solves. Two or three short
+            paragraphs are plenty._
+
+            ### 1.3 Solution
+
+            _TODO: describe how samplekata addresses the problem at a high
+            level. Implementation detail belongs in `ARCHITECTURE.md`._
+
+            ---
+
+            ## 2. Goals & Non-Goals
+
+            ### 2.1 Goals (In Scope)
+
+            - _TODO: list the main user-visible outcomes this app must achieve._
+
+            ### 2.2 Non-Goals (Out of Scope)
+
+            - _TODO: list explicit non-goals to prevent scope creep._
+
+            ### 2.3 Users
+
+            | Tier | Persona | Need |
+            |---|---|---|
+            | Primary | _TODO_ | _TODO_ |
+            | Secondary | _TODO_ | _TODO_ |
+
+            ### 2.4 Target platforms
+
+            - _TODO: name the platforms in scope (iOS / Android / Web / desktop)
+              and the minimum OS versions. Removing a platform later is expensive._
+
+            ---
+
+            ## 3. Functional Requirements
+
+            _TODO: list the externally-observable behaviors samplekata must
+            support. One subsection per major screen / flow._
+
+            ---
+
+            ## 4. Non-Functional Requirements
+
+            - **Reliability**: _TODO (crash-free sessions target, offline behavior)_
+            - **Performance**: _TODO (cold-start budget, frame budget)_
+            - **Accessibility**: _TODO (semantics, contrast, screen-reader support)_
+            - **Portability**: _TODO (which platforms — see §2.4)_
+            - **Compatibility**: _TODO (minimum Flutter SDK, Dart SDK)_
+
+            ---
+
+            ## 5. Open Questions
+
+            Decisions that are not yet made. Move resolved items into
+            [`docs/adr/`](./docs/adr/).
+
+            - _TODO_
+    docs/adr/0001-record-architecture-decisions.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ADR 0001 — Record Architecture Decisions
+
+            - **Status**: Accepted
+            - **Date**: 2026-05-21
+            - **Deciders**: samplekata maintainers
+
+            ## Context
+
+            We want a low-friction way to capture architecturally relevant decisions
+            so that:
+
+            - Future contributors (human or LLM) understand **why** a choice was
+              made, not just **what** the current state is.
+            - Decisions can be superseded without losing their history.
+
+            A heavy decision-log process would discourage adoption. Free-form notes
+            under `docs/` would discourage discovery.
+
+            ## Decision
+
+            Adopt **Architecture Decision Records (ADR)** in a simplified
+            Nygard / MADR-inspired format:
+
+            - One ADR per architecturally relevant decision.
+            - Stored at `docs/adr/NNNN-kebab-title.md` with monotonically
+              increasing `NNNN`.
+            - Required frontmatter keys: `project`, `status`, `version`, `updated`,
+              `audience`.
+            - Required body sections, in order: **Context**, **Decision**,
+              **Consequences**. Optional: **Alternatives Considered**.
+            - Allowed `Status` values: `Proposed`, `Accepted`, `Deprecated`,
+              `Superseded by ADR-NNNN`.
+            - Once an ADR is `Accepted`, **the body is not edited**. Changes are
+              made by a new ADR that supersedes it.
+
+            ## Consequences
+
+            **Positive**:
+
+            - New decisions cost about 10 minutes to record.
+            - Grep-friendly: `Status: Accepted` lists current decisions.
+            - Superseded decisions remain auditable.
+
+            **Negative**:
+
+            - Numbering creates merge conflicts on concurrent PRs. Mitigation: the
+              PR author rebumps the number on rebase.
+            - The folder grows monotonically. Accepted trade-off for full history.
+
+            ## Alternatives Considered
+
+            - **Single `decisions.md` log** — encourages monolithic growth, makes
+              per-decision metadata hard.
+            - **Wiki / external system** — violates the "documents live with the
+              code" principle.
+    docs/stacks/flutter.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Flutter — Stack-Specific Rules
+
+            > Conventions and rules that apply specifically because
+            > samplekata is a Flutter project. These are *additive* to the
+            > invariants in [AGENTS.md](../../AGENTS.md); when they conflict,
+            > AGENTS.md wins.
+
+            ---
+
+            ## 1. Code style and lints
+
+            - `analysis_options.yaml` extends `package:flutter_lints/flutter.yaml`
+              at minimum. Project-specific tightenings go in the same file with a
+              one-line justification comment.
+            - `flutter analyze` must report **zero warnings** before commit. CI
+              enforces this.
+            - Use `dart format`; CI enforces formatting.
+
+            ## 2. Null safety
+
+            - The project ships with sound null safety (Dart 3+).
+            - Avoid `!` (the bang operator). Each use must have an inline comment
+              explaining why the value is invariantly non-null at that point.
+
+            ## 3. State management
+
+            _TODO: name the chosen approach (Provider / Riverpod / Bloc / GetX /
+            plain `setState`) and link the ADR that recorded the choice. Do not
+            mix two state-management libraries without an ADR justifying it._
+
+            ## 4. Widget authoring
+
+            - **Const constructors everywhere they apply.** The linter (`prefer_const_constructors`)
+              is on; do not silence it.
+            - Split widgets at the screen boundary first, then by repeated subtree.
+              Prefer extracting widgets to passing massive `build` methods.
+            - `BuildContext` across `await`: always check `if (!mounted) return;`
+              before using the context after the await resolves.
+            - Avoid `setState` calls outside `StatefulWidget`s. State logic that
+              needs to leave the widget belongs in §3's chosen state manager.
+
+            ## 5. Async, isolates, and main-thread budget
+
+            - Use `compute` (or a dedicated isolate) for any CPU-bound work that
+              would otherwise stall the UI for more than one frame (~16 ms).
+            - Long-running tasks must show a non-blocking progress indicator within
+              a frame of starting.
+
+            ## 6. Build_runner / codegen
+
+            - Generated files live next to their sources (`foo.g.dart`,
+              `foo.freezed.dart`).
+            - _TODO: decide whether generated files are committed or gitignored, and
+              record it. If committed, run `dart run build_runner build
+              --delete-conflicting-outputs` in CI and fail on a dirty tree._
+
+            ## 7. Testing
+
+            - Test what is likely to regress: unit tests under `test/` mirroring
+              `lib/`, widget tests for reusable widgets, golden tests for UI that
+              must not visually regress (goldens are platform-sensitive — generate
+              them on the CI image), and integration tests under `integration_test/`
+              for multi-screen flows.
+            - Run `flutter test` (and `flutter test integration_test/` when
+              present) before declaring work complete.
+
+            ## 8. Platform channels and native code
+
+            - Each platform channel must have a single Dart-side caller and a
+              matching native handler; mismatched channels are silent failures.
+            - Document every channel in `ARCHITECTURE.md` with: channel name, both
+              ends (file paths), and message schema.
+
+            ## 9. Accessibility
+
+            - Expose `Semantics` labels on interactive widgets, never carry
+              information by colour alone, and respect the OS text-scale setting (do
+              not force `MediaQuery.textScaler = TextScaler.noScaling`).
+
+            ## 10. Project layout — where things live
+
+            Declaring a home for shared values up front prevents the most common
+            AI-collaboration drift in a Flutter codebase: magic numbers, colours,
+            and spacing scatter across widgets because no canonical location was
+            agreed. Recommended homes (adjust to the project, but pick one and keep
+            it consistent):
+
+            - `lib/theme/` — `ThemeData`, colour scheme, text themes.
+            - `lib/theme/tokens.dart` — the raw design tokens (colours, spacing,
+              radii, durations) the theme is built from. New colours and spacings
+              go here, not inline in a widget.
+            - `lib/constants/` — non-UI constants (keys, route names, durations,
+              feature flags).
+
+            aikata does not generate these files. The convention is shared as a
+            document so a human and an AI agent place new code in the same spot; the
+            agent creates the directory or file on demand when the project first
+            needs it, following this section.
+
+            _TODO: confirm the directory strategy (feature-first vs layer-first) and
+            record it in an ADR if it diverges from the above. Link the design-token
+            source of truth if a package (for example a generated tokens file) owns
+            it._
+
+            ## 11. When to revise this file
+
+            - A new dependency that significantly changes how state, navigation, or
+              IO works → add a section.
+            - A team-wide preference that does not fit a single ADR → add it here.
+            - A rule that turned out to be wrong → remove it and explain in the
+              commit message.
+    docs/tasks/current.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Current Work — samplekata
+
+            > This file is the agent's **short-term working state** for the current
+            > in-flight work. Rewrite it freely as work progresses.
+            >
+            > This directory is **not** a task archive, backlog, or project-management
+            > database. Keep only the state needed to resume the current work. Move design decisions to
+            > `docs/adr/`, requirements to `SPEC.md`, and invariant rules to
+            > [AGENTS.md](../../AGENTS.md). Durable facts or preferences should not remain
+            > here after handoff.
+
+            ---
+
+            ## Status
+
+            _TODO: one sentence on what is currently in flight._
+
+            ## Next
+
+            - [ ] _TODO: the immediate next action._
+            - [ ] _TODO: a follow-up if the next one succeeds._
+
+            ## Notes
+
+            _Use this section for context the agent or human wants to leave for
+            the next session: blockers, decisions postponed, questions to ask._
+    docs/troubleshooting.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Troubleshooting — samplekata
+
+            > Known pitfalls and their resolutions. The goal is that any
+            > contributor — human or LLM — can search this file before re-deriving
+            > a fix from scratch. Append entries as you encounter and resolve real
+            > problems; do not invent hypothetical ones.
+
+            ---
+
+            ## Format
+
+            Each entry uses the following structure:
+
+            ### _A short symptom phrase_
+
+            **Symptom**
+
+            > What the error looks like (copy a real message when possible).
+
+            **Cause**
+
+            > The actual underlying reason, not a workaround description.
+
+            **Fix**
+
+            > Exact steps. Prefer commands over prose.
+
+            **Updated**: YYYY-MM-DD
+
+            ---
+
+            ## Entries
+
+            _No entries yet. Add the first one when you debug something
+            non-obvious. Common Flutter starters: pub get failures, iOS Pod
+            mismatch, Gradle JDK mismatch, golden test platform drift._

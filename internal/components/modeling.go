@@ -125,7 +125,7 @@ func (m modelingComponent) Add(ctx AddContext) error {
 	}
 	// ADR 0014: register both paths so the next `aikata sync` treats
 	// them as aikata-managed templates.
-	if err := RecordInManifest(ctx.TargetDir, rendered); err != nil {
+	if err := RecordInManifest(ctx.TargetDir, ctx.Now(), rendered); err != nil {
 		return err
 	}
 	if err := EnableComponentInConfig(ctx.TargetDir, "modeling"); err != nil {

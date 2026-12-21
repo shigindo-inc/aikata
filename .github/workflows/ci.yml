@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run it replaces. Runs on main
+# are grouped by commit, so each merged commit keeps its own result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   distribution-assets:
     name: distribution asset packaging
@@ -50,6 +56,8 @@ jobs:
 
   test:
     name: test + lint + build
+    # Runners are free while this repository is public. In a private one,
+    # macOS minutes count 10x and Windows minutes 2x.
     strategy:
       fail-fast: false
       matrix:

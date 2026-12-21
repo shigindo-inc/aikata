@@ -66,15 +66,12 @@ func ManagedIncludeGlobs(targetDir string) []string {
 	globs = append(globs, canonicalDocNames...)
 	globs = append(globs, managedDocGlobs...)
 
-	m, err := config.LoadManifest(targetDir)
+	paths, err := config.ManifestPaths(targetDir)
 	if err != nil {
 		// fs.ErrNotExist is the common adopted/pre-manifest case; a
 		// malformed manifest must likewise not crash doctor. Either way,
 		// fall back to the static managed set.
 		return globs
 	}
-	for _, f := range m.Files {
-		globs = append(globs, f.Path)
-	}
-	return globs
+	return append(globs, paths...)
 }
