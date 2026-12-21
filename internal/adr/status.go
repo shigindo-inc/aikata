@@ -38,13 +38,13 @@ var decisionWords = map[string]Class{
 }
 
 // statusLineRE captures the value after `**Status**:` (or the Japanese
-// `**状態**:`, with an ASCII or a full-width colon). The ja templates keep
-// the English key, but ADRs written by hand in Japanese projects use the
-// localized one.
-var statusLineRE = regexp.MustCompile(`(?i)\*\*(?:Status|状態)\*\*\s*[:：]\s*([^\n]+)`)
+// `**状態**:` or `**ステータス**:`, with an ASCII or a full-width colon).
+var statusLineRE = regexp.MustCompile(`(?i)\*\*(?:Status|状態|ステータス)\*\*\s*[:：]\s*([^\n]+)`)
 
 var (
-	leadingWordRE = regexp.MustCompile(`^[\s*_` + "`" + `]*([A-Za-z]+)`)
+	// leadingWordRE captures the first word, or the word that opens the
+	// parentheses after a translation, as in 「採用 (Accepted)」.
+	leadingWordRE = regexp.MustCompile(`^[\s*_` + "`" + `]*(?:[^A-Za-z(（]+[(（]\s*)?([A-Za-z]+)`)
 	adrMentionRE  = regexp.MustCompile(`\bADR[\s-]?(\d{4})\b`)
 	dateRE        = regexp.MustCompile(`(?i)(?:\b(?:since|on)\s+)?\d{4}(?:[-/]\d{1,2}[-/]\d{1,2}|\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)`)
 )
@@ -88,8 +88,8 @@ func ParseStatus(body []byte) (Status, bool) {
 	}, true
 }
 
-// ClassOf classifies a status value by its first word. Values whose first
-// word is not a decision word (for example 「一部 active」) are
+// ClassOf classifies a status value by the word leadingWordRE finds. Values
+// where that is not a decision word (for example 「一部 active」) are
 // ClassUnknown, so a person or the inventory skill reads them.
 func ClassOf(value string) Class {
 	m := leadingWordRE.FindStringSubmatch(value)
