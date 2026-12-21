@@ -135,10 +135,10 @@ jobs:
   install-script:
     # Smoke-test scripts/install.sh against a known existing release.
     # Pinning AIKATA_VERSION avoids the unauthenticated GitHub API
-    # rate limit and keeps the test deterministic. The pin must name the
-    # newest released version in CHANGELOG.md:
-    # internal/repolint/ciworkflow_test.go fails `make test` (and so this
-    # job) when it falls behind, naming the version to pin.
+    # rate limit and keeps the test deterministic. The pin must name one
+    # of the two newest versions in CHANGELOG.md:
+    # internal/repolint/ciworkflow_test.go fails `make test` when it falls
+    # further behind, naming the version to pin.
     #
     # Security note: no untrusted event fields are interpolated. The
     # only env values are a static version string and a path derived
@@ -150,7 +150,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     env:
-      AIKATA_VERSION: v0.17.0
+      AIKATA_VERSION: v0.18.0
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -42,28 +42,39 @@ func loadCI(t *testing.T) workflow {
 
 var changelogVersion = regexp.MustCompile(`(?m)^## \[(\d+\.\d+\.\d+)\]`)
 
-// newestChangelogVersion is the highest released version recorded in
-// CHANGELOG.md. The release-preparation PR writes this heading before its own
-// tag exists, so it is the latest existing release without a network call.
-func newestChangelogVersion(t *testing.T) string {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(repoRoot(t), "CHANGELOG.md"))
-	if err != nil {
-		t.Fatalf("read CHANGELOG.md: %v", err)
+// oldestAllowedPin is the second newest version in CHANGELOG.md. The
+// release-preparation PR writes the newest heading before its own tag exists,
+// so only the one below it is sure to be installable.
+func oldestAllowedPin(changelog string) (string, bool) {
+	m := changelogVersion.FindAllStringSubmatch(changelog, 2)
+	if len(m) < 2 {
+		return "", false
 	}
-	m := changelogVersion.FindStringSubmatch(string(raw))
-	if m == nil {
-		t.Fatal("CHANGELOG.md has no released `## [X.Y.Z]` heading")
+	return m[1][1], true
+}
+
+func TestOldestAllowedPin(t *testing.T) {
+	released := "## [Unreleased]\n\n## [0.18.0] - 2026-12-21\n\n## [0.17.0] - 2026-11-27\n"
+	preparing := strings.Replace(released, "## [0.18.0]", "## [0.19.0] - 2027-01-10\n\n## [0.18.0]", 1)
+	for name, tc := range map[string]struct{ changelog, want string }{
+		"after a release":              {released, "0.17.0"},
+		"while preparing the next one": {preparing, "0.18.0"},
+	} {
+		if got, ok := oldestAllowedPin(tc.changelog); !ok || got != tc.want {
+			t.Errorf("%s: got %q, %v; want %q", name, got, ok, tc.want)
+		}
 	}
-	return m[1]
+	if got, ok := oldestAllowedPin("## [Unreleased]\n\n## [0.1.0] - 2026-05-01\n"); ok {
+		t.Errorf("single release: got %q, want none", got)
+	}
 }
 
 // TestInstallSmokePinIsCurrent keeps the install-script smoke test honest.
 // scripts/install.sh is only exercised against whatever release the pin names,
 // so a stale pin quietly stops covering the current install path: the job stays
 // green while the script is never run against a recent release. The comment on
-// the job asks a human to bump the pin on every tag; this check makes CI fail
-// when that is forgotten, with a message naming the expected version.
+// the job asks a human to bump the pin; this check makes CI fail when it is
+// more than one release behind, with a message naming the version to pin.
 func TestInstallSmokePinIsCurrent(t *testing.T) {
 	wf := loadCI(t)
 
@@ -77,20 +88,27 @@ func TestInstallSmokePinIsCurrent(t *testing.T) {
 		t.Fatal("install-script no longer sets AIKATA_VERSION; the smoke test would query the release API unpinned")
 	}
 
-	newest := newestChangelogVersion(t)
+	changelog, err := os.ReadFile(filepath.Join(repoRoot(t), "CHANGELOG.md"))
+	if err != nil {
+		t.Fatalf("read CHANGELOG.md: %v", err)
+	}
+	oldest, ok := oldestAllowedPin(string(changelog))
+	if !ok {
+		t.Fatal("CHANGELOG.md has fewer than two `## [X.Y.Z]` headings")
+	}
 
 	pinned, err := release.ParseSemVer(pin)
 	if err != nil {
 		t.Fatalf("install-script pins AIKATA_VERSION: %q, which is not a release version: %v", pin, err)
 	}
-	latest, err := release.ParseSemVer(newest)
+	allowed, err := release.ParseSemVer(oldest)
 	if err != nil {
-		t.Fatalf("CHANGELOG.md newest release %q is not a release version: %v", newest, err)
+		t.Fatalf("CHANGELOG.md release %q is not a release version: %v", oldest, err)
 	}
 
-	if pinned.Compare(latest) < 0 {
-		t.Errorf("install-script pins AIKATA_VERSION: %s, but the newest released version is %s; set AIKATA_VERSION: v%s so scripts/install.sh is exercised against a current release",
-			pin, newest, newest)
+	if pinned.Compare(allowed) < 0 {
+		t.Errorf("install-script pins AIKATA_VERSION: %s, more than one release behind CHANGELOG.md; set AIKATA_VERSION: v%s so scripts/install.sh is exercised against a current release",
+			pin, oldest)
 	}
 }
 
@@ -121,18 +139,16 @@ func TestCIGateRequiresGoreleaserCheck(t *testing.T) {
 		t.Errorf("ci-gate needs %v but not goreleaser-check; a broken .goreleaser.yml would not fail `ci gate`", gate.Needs)
 	}
 
-	verifies := false
+	reads, asserts := false, false
 	for _, step := range gate.Steps {
-		for key, val := range step.Env {
-			if key == "GORELEASER_RESULT" && strings.Contains(val, "goreleaser-check") {
-				verifies = true
-			}
-		}
-		if strings.Contains(step.Run, "GORELEASER_RESULT") && strings.Contains(step.Run, "goreleaser-check") {
-			verifies = true
+		if strings.Contains(step.Env["GORELEASER_RESULT"], "goreleaser-check") {
+			reads = true
+			asserts = strings.Contains(step.Run, `test "$GORELEASER_RESULT" = success`)
 		}
 	}
-	if !verifies {
+	if !reads {
 		t.Error("ci-gate does not read needs.goreleaser-check.result; adding the need alone does not make the job's failure block the gate")
+	} else if !asserts {
+		t.Error("ci-gate reads needs.goreleaser-check.result but does not test that it is success")
 	}
 }
