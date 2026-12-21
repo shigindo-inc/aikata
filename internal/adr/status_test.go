@@ -58,6 +58,25 @@ func TestParseStatus(t *testing.T) {
 	}
 }
 
+func TestStatus_HasReason(t *testing.T) {
+	for raw, want := range map[string]bool{
+		"Deprecated":                              false,
+		"**Deprecated**":                          false,
+		"Deprecated (2026-12-02)":                 false,
+		"Deprecated since 2026-12-02":             false,
+		"Deprecated on 2026/12/2.":                false,
+		"deprecated（2026年12月2日）":                  false,
+		"Deprecated — the feature was removed":    true,
+		"Deprecated since 2026-12-02: no users":   true,
+		"Deprecated: depends on a removed option": true,
+		"deprecated（2026年12月2日。対象の機能を撤去した）":       true,
+	} {
+		if got := (Status{Raw: raw}).HasReason(); got != want {
+			t.Errorf("HasReason(%q) = %v, want %v", raw, got, want)
+		}
+	}
+}
+
 func TestDecisionWord(t *testing.T) {
 	for _, v := range []string{"proposed", "Accepted", "active", "superseded", "deprecated", "rejected"} {
 		if _, ok := DecisionWord(v); !ok {
