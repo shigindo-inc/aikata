@@ -215,7 +215,8 @@ scaffolds with no durable schema change:
 
 - Every file `AGENTS.md` links to exists.
 - Every ADR declares its decision on a body `**Status**` / `**状態**`
-  line, and no ADR is `Deprecated` without a replacement reference.
+  line. A `Deprecated` ADR references its replacement or, when nothing
+  replaced it, gives the reason on that line.
   Frontmatter `status` is the document lifecycle on ADRs too: a decision
   word there (`proposed`, `accepted`, `active`, `superseded`,
   `deprecated`, `rejected`) warns, and `--fix` moves it to the status

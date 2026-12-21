@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/shigindo-inc/aikata/internal/docmeta"
 )
@@ -44,6 +45,7 @@ var statusLineRE = regexp.MustCompile(`(?i)\*\*(?:Status|状態)\*\*\s*[:：]\s*
 var (
 	leadingWordRE = regexp.MustCompile(`^[\s*_` + "`" + `]*([A-Za-z]+)`)
 	adrMentionRE  = regexp.MustCompile(`\bADR[\s-]?(\d{4})\b`)
+	dateRE        = regexp.MustCompile(`\d{4}-\d{2}-\d{2}`)
 	adrFileRE     = regexp.MustCompile(`(?:^|/)(\d{4})-[a-z0-9][a-z0-9-]*\.md$`)
 )
 
@@ -58,6 +60,14 @@ type Status struct {
 	// Links are the ADR numbers the status line names, in order, without
 	// duplicates (for example the superseding ADR).
 	Links []int
+}
+
+// HasReason reports whether the status line says more than its decision
+// word, as in `Deprecated — the feature was removed`. A date alone, as in
+// `Deprecated (2026-12-02)`, is not a reason.
+func (s Status) HasReason() bool {
+	rest := leadingWordRE.ReplaceAllString(s.Raw, "")
+	return strings.ContainsFunc(dateRE.ReplaceAllString(rest, ""), unicode.IsLetter)
 }
 
 // ParseStatus reads the body status line of an ADR. It returns false
