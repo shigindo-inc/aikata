@@ -490,6 +490,7 @@ aikata generate
   - [0055 — Skills Are the Plugin's Entry Points](./docs/adr/0055-skills-are-the-plugin-entry-points.md)
   - [0056 — Keep Lines Added Inside the Managed Block](./docs/adr/0056-keep-lines-added-inside-the-managed-block.md)
   - [0057 — Check the Working State File](./docs/adr/0057-check-the-working-state-file.md)
+  - [0058 — Sync Options Change the Project](./docs/adr/0058-sync-options-change-the-project.md)
 
 ### AI-tool entry points
 
