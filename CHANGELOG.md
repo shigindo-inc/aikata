@@ -30,6 +30,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata init` no longer prompts, and then fails with `unexpected EOF`,
+  when stdin is `/dev/null`. It runs non-interactively, as its help says.
+- `aikata doctor --context` says that user-level files such as
+  `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are not counted.
+- The monorepo guide covers apps that are separate git repositories, where
+  the root rules may not reach a session.
 - Running `aikata enable` or `aikata fill` before `aikata sync` no longer
   hides a pending template change. Both used to record the new template as
   the baseline of a file they left untouched, so sync kept the old text as

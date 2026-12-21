@@ -46,6 +46,19 @@ The root rules are inherited; the per-app rules **add to** the root,
 they do not replace it. When the two conflict, the per-app file wins
 within its directory tree because it is the more specific scope.
 
+## Apps that are separate git repositories
+
+If `apps/<name>/` is its own git repository inside this directory, the
+root rules may not reach a session that starts there:
+
+- Do not assume the root rules are inherited. Run
+  `aikata doctor --context` in the app to see which files each agent
+  loads.
+- If the app depends on a root document, name it in the app's own
+  `AGENTS.md` and say when to read it.
+- A relative path such as `../../SPEC.md` points somewhere else when the
+  session runs in a linked worktree.
+
 ## Why not one giant `AGENTS.md`?
 
 Because the rules that govern your Flutter app's pubspec workflow do
@@ -63,4 +76,4 @@ the per-tool files (`CLAUDE.md`, `.cursor/rules/main.mdc`) at the
 repository root. Per-app `AGENTS.md` files are user-managed; aikata
 does not regenerate them. Most AI tools (Claude Code, Cursor) already
 read nested `AGENTS.md` files natively, so no per-app projection is
-required.
+required, unless the apps are separate git repositories (see above).
