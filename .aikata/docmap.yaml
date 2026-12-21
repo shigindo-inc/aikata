@@ -80,6 +80,7 @@ docs:
         - docs/adr/0053-git-workflow-mode.md
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0055-skills-are-the-plugin-entry-points.md
+        - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
     - path: CONTRIBUTING.md
       title: Contributing to aikata
       summary: Thanks for considering a contribution. aikata is a small Go CLI plus a set of canonical markdown documents, so most contributions touch either the `internal/` Go packages or the document set under repo root and `docs/`.
@@ -185,6 +186,7 @@ docs:
         - docs/adr/0053-git-workflow-mode.md
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0055-skills-are-the-plugin-entry-points.md
+        - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
         - docs/decisions/open-questions.md
         - docs/japanese-users.ja.md
         - docs/layout.md
@@ -248,7 +250,7 @@ docs:
       title: Adopting aikata in an existing repository
       summary: 'aikata is happiest in a greenfield directory: `aikata init` writes a coherent set of files and `.aikata/aikata.yaml` + `.aikata/manifest.yaml` record what it did. Real projects, though, often already have an `AGENTS.md`, a hand-written `CLAUDE.md`, a `.cursor/rules/` directory, or a `.gitignore` that does important work for the team. This guide covers the recommended migration paths so an existing repository can adopt aikata without losing user content.'
       status: draft
-      updated: "2026-05-29"
+      updated: "2026-12-21"
       managed: false
       links:
         - SPEC.md
@@ -258,6 +260,7 @@ docs:
         - docs/adr/0019-sync-missing-file-repair-semantics.md
         - docs/adr/0025-sync-divergent-file-preservation.md
         - docs/adr/0042-fill-command-for-canonical-document-completion.md
+        - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
         - docs/decisions/open-questions.md
     - path: docs/adr/0001-record-architecture-decisions.md
       title: ADR 0001 — Record Architecture Decisions
@@ -647,6 +650,12 @@ docs:
     - path: docs/adr/0055-skills-are-the-plugin-entry-points.md
       title: ADR 0055 — Skills are the plugin's entry points
       summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0043 (command wrappers; its body stays immutable, and this ADR supersedes D2 and D3), ADR 0046 (added the third wrapper), ADR 0047 D4 and ADR 0052 (skills without a command), ADR 0040 (one canonical file per skill)'
+      status: draft
+      updated: "2026-12-21"
+      managed: true
+    - path: docs/adr/0056-keep-lines-added-inside-the-managed-block.md
+      title: ADR 0056 — Keep lines added inside the managed block
+      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0018 (the managed block) and ADR 0038 (one block for init and sync), whose bodies stay immutable: this ADR supersedes the rule in ADR 0018 that a refresh replaces everything between the markers, and ADR 0038 D4, that the manifest hash is not consulted; ADR 0003 (Do-No-Harm)'
       status: draft
       updated: "2026-12-21"
       managed: true

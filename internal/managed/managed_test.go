@@ -4,12 +4,20 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/shigindo-inc/aikata/internal/config"
 )
+
+// applied is ApplyBlock without a recorded hash, for tests about the content.
+func applied(existing, newBlock []byte) ([]byte, error) {
+	m, err := ApplyBlock(existing, newBlock, "")
+	return m.Content, err
+}
 
 // TestApplyBlock_EmptyFile asserts the simplest case: writing into
 // an empty (or non-existent) file produces just the framed block.
 func TestApplyBlock_EmptyFile(t *testing.T) {
-	got, err := ApplyBlock(nil, []byte("alpha\nbeta\n"))
+	got, err := applied(nil, []byte("alpha\nbeta\n"))
 	if err != nil {
 		t.Fatalf("ApplyBlock: %v", err)
 	}
@@ -24,7 +32,7 @@ func TestApplyBlock_EmptyFile(t *testing.T) {
 // by a blank line, and the original content is untouched.
 func TestApplyBlock_AppendsToExistingFile(t *testing.T) {
 	existing := []byte("user.local\n.cache/\n")
-	got, err := ApplyBlock(existing, []byte("CLAUDE.md\n"))
+	got, err := applied(existing, []byte("CLAUDE.md\n"))
 	if err != nil {
 		t.Fatalf("ApplyBlock: %v", err)
 	}
@@ -39,15 +47,12 @@ func TestApplyBlock_AppendsToExistingFile(t *testing.T) {
 // content between markers is replaced; bytes outside survive.
 func TestApplyBlock_ReplacesExistingBlock(t *testing.T) {
 	existing := []byte("# user\nuser.local\n\n" + BlockStart + "\nold.md\n" + BlockEnd + "\n\n# footer\nfoot.local\n")
-	got, err := ApplyBlock(existing, []byte("new.md\n"))
+	got, err := applied(existing, []byte("new.md\n"))
 	if err != nil {
 		t.Fatalf("ApplyBlock: %v", err)
 	}
 	if !strings.Contains(string(got), "new.md") {
 		t.Errorf("ApplyBlock should have replaced block; got:\n%s", got)
-	}
-	if strings.Contains(string(got), "old.md") {
-		t.Errorf("ApplyBlock should have removed old block content; got:\n%s", got)
 	}
 	if !strings.Contains(string(got), "user.local") {
 		t.Errorf("user content above the block must be preserved; got:\n%s", got)
@@ -57,16 +62,60 @@ func TestApplyBlock_ReplacesExistingBlock(t *testing.T) {
 	}
 }
 
+// TestApplyBlock_MovesAddedLines covers ADR 0056: lines inside the block
+// that the new one lacks end up below it, before the user's own lines, so a
+// later pattern still wins over an earlier one.
+func TestApplyBlock_MovesAddedLines(t *testing.T) {
+	existing := []byte("top/\n\n" + BlockStart + "\n.env\n# keys\nkey-*.json\n\n!key-test.json\n" + BlockEnd + "\n\nfoot.local\n")
+	got, err := ApplyBlock(existing, []byte(".env\nGEMINI.md\n"), "hash-of-another-body")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "top/\n\n" + BlockStart + "\n.env\nGEMINI.md\n" + BlockEnd + "\n\n# keys\nkey-*.json\n!key-test.json\n\nfoot.local\n"
+	if string(got.Content) != want {
+		t.Errorf("content:\n got: %q\nwant: %q", got.Content, want)
+	}
+	if len(got.Moved) != 3 {
+		t.Errorf("moved = %q, want 3 lines", got.Moved)
+	}
+
+	again, err := ApplyBlock(got.Content, []byte(".env\nGEMINI.md\n"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(again.Content) != want || again.Moved != nil {
+		t.Errorf("second run changed the file: %q, moved %q", again.Content, again.Moved)
+	}
+}
+
+// TestApplyBlock_ReplacesUneditedBlock: a line that the template dropped is
+// not the user's, and the recorded hash proves it, also in a CRLF checkout.
+func TestApplyBlock_ReplacesUneditedBlock(t *testing.T) {
+	body := ".env\nretired.md\n"
+	for name, existing := range map[string]string{
+		"LF":   string(Frame([]byte(body))),
+		"CRLF": strings.ReplaceAll(string(Frame([]byte(body))), "\n", "\r\n"),
+	} {
+		got, err := ApplyBlock([]byte(existing), []byte(".env\n"), config.HashContent([]byte(body)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(got.Content), "retired.md") || got.Moved != nil {
+			t.Errorf("%s: kept a retired line: %q, moved %q", name, got.Content, got.Moved)
+		}
+	}
+}
+
 // TestApplyBlock_IsIdempotent asserts the no-drift property: running
 // ApplyBlock twice with the same new block produces byte-identical
 // output the second time.
 func TestApplyBlock_IsIdempotent(t *testing.T) {
 	existing := []byte("user.local\n")
-	once, err := ApplyBlock(existing, []byte("CLAUDE.md\n"))
+	once, err := applied(existing, []byte("CLAUDE.md\n"))
 	if err != nil {
 		t.Fatalf("first ApplyBlock: %v", err)
 	}
-	twice, err := ApplyBlock(once, []byte("CLAUDE.md\n"))
+	twice, err := applied(once, []byte("CLAUDE.md\n"))
 	if err != nil {
 		t.Fatalf("second ApplyBlock: %v", err)
 	}
@@ -80,7 +129,7 @@ func TestApplyBlock_IsIdempotent(t *testing.T) {
 // one before the separator + block.
 func TestApplyBlock_NoTrailingNewlineOnExisting(t *testing.T) {
 	existing := []byte("user.local")
-	got, err := ApplyBlock(existing, []byte("CLAUDE.md\n"))
+	got, err := applied(existing, []byte("CLAUDE.md\n"))
 	if err != nil {
 		t.Fatalf("ApplyBlock: %v", err)
 	}
@@ -95,7 +144,7 @@ func TestApplyBlock_NoTrailingNewlineOnExisting(t *testing.T) {
 // Silent corruption would be worse than refusing the write.
 func TestApplyBlock_DuplicateStartMarkerIsError(t *testing.T) {
 	existing := []byte(BlockStart + "\nfoo\n" + BlockStart + "\nbar\n" + BlockEnd + "\n")
-	_, err := ApplyBlock(existing, []byte("new\n"))
+	_, err := applied(existing, []byte("new\n"))
 	if err == nil {
 		t.Fatalf("expected error for duplicate start marker")
 	}
@@ -105,7 +154,7 @@ func TestApplyBlock_DuplicateStartMarkerIsError(t *testing.T) {
 // where a block was opened but never closed.
 func TestApplyBlock_StartWithoutEndIsError(t *testing.T) {
 	existing := []byte(BlockStart + "\nfoo\n")
-	_, err := ApplyBlock(existing, []byte("new\n"))
+	_, err := applied(existing, []byte("new\n"))
 	if err == nil {
 		t.Fatalf("expected error for start without end")
 	}
@@ -114,7 +163,7 @@ func TestApplyBlock_StartWithoutEndIsError(t *testing.T) {
 // TestApplyBlock_EndWithoutStartIsError catches the inverse.
 func TestApplyBlock_EndWithoutStartIsError(t *testing.T) {
 	existing := []byte("user\n" + BlockEnd + "\n")
-	_, err := ApplyBlock(existing, []byte("new\n"))
+	_, err := applied(existing, []byte("new\n"))
 	if err == nil {
 		t.Fatalf("expected error for end without start")
 	}
@@ -149,7 +198,7 @@ func TestHasBlock(t *testing.T) {
 func TestApplyBlock_MarkersInUserContentDoNotMatch(t *testing.T) {
 	// User has the start marker embedded inside another sentence.
 	existing := []byte("# example: " + BlockStart + " inline\nuser.local\n")
-	got, err := ApplyBlock(existing, []byte("new\n"))
+	got, err := applied(existing, []byte("new\n"))
 	if err != nil {
 		t.Fatalf("ApplyBlock: %v", err)
 	}
@@ -168,7 +217,7 @@ func TestFrame_EqualsApplyBlockOnEmpty(t *testing.T) {
 	body := []byte("alpha\nbeta\n")
 	framed := Frame(body)
 
-	viaApply, err := ApplyBlock(nil, body)
+	viaApply, err := applied(nil, body)
 	if err != nil {
 		t.Fatalf("ApplyBlock: %v", err)
 	}
@@ -179,7 +228,7 @@ func TestFrame_EqualsApplyBlockOnEmpty(t *testing.T) {
 		t.Errorf("Frame output should carry a complete block:\n%s", framed)
 	}
 	// Re-applying the same body to the framed form is a no-op.
-	again, err := ApplyBlock(framed, body)
+	again, err := applied(framed, body)
 	if err != nil {
 		t.Fatalf("ApplyBlock(framed): %v", err)
 	}

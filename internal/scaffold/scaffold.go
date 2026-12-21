@@ -148,7 +148,7 @@ func Run(opts Options) error {
 		}
 	}
 
-	if err := writeAll(writeRoot, rendered); err != nil {
+	if err := writeAll(opts.Stdout, writeRoot, rendered); err != nil {
 		return err
 	}
 
@@ -483,24 +483,39 @@ func resolveLangDir(base, lang string, stdout io.Writer) (string, error) {
 // writer. Other paths use the simple overwrite path. The managed list
 // is intentionally narrow today — extend it only after the merge
 // rules are pinned for each new target (ROADMAP v0.7.x).
-func writeAll(targetDir string, rendered map[string]string) error {
+func writeAll(w io.Writer, targetDir string, rendered map[string]string) error {
+	if w == nil {
+		w = os.Stdout
+	}
 	if err := os.MkdirAll(targetDir, 0o755); err != nil {
 		return fmt.Errorf("scaffold: mkdir %s: %w", targetDir, err)
 	}
 	// Iterate in deterministic order so any partial failure leaves a
 	// predictable on-disk state.
 	keys := sortedKeys(rendered)
+	// Read before the loop, which overwrites the manifest. A manifest that
+	// cannot be read only means no proof that a managed block is unedited,
+	// so its lines are kept; --force must still be able to replace it.
+	recorded, err := config.RecordedHashes(targetDir)
+	if err != nil {
+		recorded = nil
+	}
 	for _, rel := range keys {
 		full := filepath.Join(targetDir, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return fmt.Errorf("scaffold: mkdir %s: %w", filepath.Dir(full), err)
 		}
-		body, werr := ContentForWrite(full, rel, rendered[rel])
+		body, werr := ContentForWrite(full, rel, rendered[rel], recorded[rel])
 		if werr != nil {
 			return fmt.Errorf("scaffold: prepare %s: %w", full, werr)
 		}
-		if err := os.WriteFile(full, body, 0o644); err != nil {
+		if err := os.WriteFile(full, body.Content, 0o644); err != nil {
 			return fmt.Errorf("scaffold: write %s: %w", full, err)
+		}
+		if len(body.Moved) > 0 {
+			if _, err := fmt.Fprintln(w, managed.MovedNote(rel, body.Moved)); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -512,15 +527,16 @@ func writeAll(targetDir string, rendered map[string]string) error {
 // marker block on disk so init, `aikata fill`, and `aikata sync` share
 // one representation (ADR 0038): a fresh write is the framed standalone
 // block, and an existing file is merged in place so the user's content
-// outside the markers survives (ADR 0018). For everything else the
-// rendered content is returned verbatim.
+// outside the markers survives (ADR 0018), and lines added inside them
+// move out (ADR 0056; recordedHash is the manifest hash of rel, or "").
+// For everything else the rendered content is returned verbatim.
 //
 // Exported so `aikata fill` reuses the exact same managed-append
 // representation `init` produces instead of writing a raw, markerless
 // `.gitignore` that the next sync would have to reframe.
-func ContentForWrite(fullPath, rel, rendered string) ([]byte, error) {
+func ContentForWrite(fullPath, rel, rendered, recordedHash string) (managed.Merged, error) {
 	if !managed.IsAppendPath(rel) {
-		return []byte(rendered), nil
+		return managed.Merged{Content: []byte(rendered)}, nil
 	}
 	existing, err := os.ReadFile(fullPath)
 	if err != nil {
@@ -528,13 +544,13 @@ func ContentForWrite(fullPath, rel, rendered string) ([]byte, error) {
 			// Fresh write — frame the block so the on-disk file always
 			// carries the markers (the canonical representation `aikata
 			// sync` refreshes; ADR 0038).
-			return managed.Frame([]byte(rendered)), nil
+			return managed.Merged{Content: managed.Frame([]byte(rendered))}, nil
 		}
-		return nil, fmt.Errorf("read existing %s: %w", fullPath, err)
+		return managed.Merged{}, fmt.Errorf("read existing %s: %w", fullPath, err)
 	}
-	merged, err := managed.ApplyBlock(existing, []byte(rendered))
+	merged, err := managed.ApplyBlock(existing, []byte(rendered), recordedHash)
 	if err != nil {
-		return nil, fmt.Errorf("merge managed block in %s: %w", fullPath, err)
+		return managed.Merged{}, fmt.Errorf("merge managed block in %s: %w", fullPath, err)
 	}
 	return merged, nil
 }

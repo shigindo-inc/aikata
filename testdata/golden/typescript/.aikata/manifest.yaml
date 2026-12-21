@@ -3,7 +3,7 @@ preset: typescript
 lang: en
 files:
     - path: .gitignore
-      sha256: 93be380260ca44fa333de2406521b37fd03c3c1338a3f1fdbf5c54e93479b48b
+      sha256: 4accba7231ac889538bc4d233e12ee8914c0cc3c44605befb8f1c2c074b64117
     - path: AGENTS.md
       sha256: ca3180582293861741b2b6fb2e0879b1c72e98f1329c2b3026c3ffc90c7b2447
     - path: ARCHITECTURE.md

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/shigindo-inc/aikata/internal/config"
+	"github.com/shigindo-inc/aikata/internal/managed"
 	"github.com/shigindo-inc/aikata/internal/scaffold"
 )
 
@@ -216,5 +217,54 @@ func TestFill_KeepsPendingModeSwitchVisibleToSync(t *testing.T) {
 	run(t, tmp)
 	if baseline() != before {
 		t.Error("fill moved the baseline of a guide it did not write")
+	}
+}
+
+// TestFill_KeepsLinesAddedInsideBlock covers ADR 0056. The manifest must
+// record the refreshed block, or the next template change would take
+// aikata's own lines for the user's.
+func TestFill_KeepsLinesAddedInsideBlock(t *testing.T) {
+	root := t.TempDir()
+	run(t, root)
+	path := filepath.Join(root, ".gitignore")
+	filled, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, managed.Frame([]byte("OLD-TEMPLATE\nkey-*.json\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := config.LoadManifest(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want string
+	for i := range m.Files {
+		if m.Files[i].Path == ".gitignore" {
+			want = m.Files[i].SHA256
+			m.Files[i].SHA256 = config.HashContent([]byte("OLD-TEMPLATE\n"))
+		}
+	}
+	if err := config.SaveManifest(root, m); err != nil {
+		t.Fatal(err)
+	}
+
+	res := run(t, root)
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(filled)+"\nOLD-TEMPLATE\nkey-*.json\n" {
+		t.Errorf("after fill:\n%s", got)
+	}
+	if len(res.Notes) != 1 || !strings.Contains(res.Notes[0], "key-*.json") {
+		t.Errorf("notes = %q, want the moved line", res.Notes)
+	}
+	recorded, err := config.RecordedHashes(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recorded[".gitignore"] != want {
+		t.Error("the manifest does not record the refreshed block")
 	}
 }

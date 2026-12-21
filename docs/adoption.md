@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-05-29
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -118,6 +118,10 @@ an existing `.gitignore` instead of overwriting:
 
 - Re-running is idempotent: the block is refreshed in place, not
   duplicated.
+
+- Put your own lines outside the block. If one is inside, the next
+  refresh moves it below the block and names it
+  ([ADR 0056](./adr/0056-keep-lines-added-inside-the-managed-block.md)).
 
 - To have `aikata sync` leave `.gitignore` (or any file) fully
   alone, list it under `sync.own:` in `.aikata/aikata.yaml`

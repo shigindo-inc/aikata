@@ -71,6 +71,7 @@ func TestRun_ManagedAppend_RefreshesBlockPreservingUserLines(t *testing.T) {
 	if err := os.WriteFile(gitignorePath, []byte(stale), 0o644); err != nil {
 		t.Fatalf("write stale .gitignore: %v", err)
 	}
+	recordHash(t, root, ".gitignore", config.HashContent([]byte("OUTDATED-AIKATA-BLOCK\n")))
 
 	result, err := Run(Options{Root: root, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}})
 	if err != nil {
@@ -104,6 +105,68 @@ func TestRun_ManagedAppend_RefreshesBlockPreservingUserLines(t *testing.T) {
 	// Never conflict markers for a managed-append path.
 	if strings.Contains(out, "<<<<<<<") || strings.Contains(out, ">>>>>>>") {
 		t.Errorf(".gitignore must not carry conflict markers:\n%s", out)
+	}
+}
+
+func recordHash(t *testing.T, root, path, hash string) {
+	t.Helper()
+	m, err := config.LoadManifest(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range m.Files {
+		if m.Files[i].Path == path {
+			m.Files[i].SHA256 = hash
+		}
+	}
+	if err := config.SaveManifest(root, m); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestRun_ManagedAppend_KeepsLinesAddedInsideBlock covers ADR 0056.
+func TestRun_ManagedAppend_KeepsLinesAddedInsideBlock(t *testing.T) {
+	root := t.TempDir()
+	seedStandardProject(t, root)
+	path := filepath.Join(root, ".gitignore")
+	seeded, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(string(seeded), ".env.local\n", ".env.local\nservice-account*.json\n", 1)
+	if err := os.WriteFile(path, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	opts := Options{Root: root, DryRun: true, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}}
+	preview, err := Run(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts.DryRun = false
+	result, err := Run(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, r := range map[string]RunResult{"dry run": preview, "run": result} {
+		if len(r.Notes) != 1 || !strings.Contains(r.Notes[0], "service-account*.json") {
+			t.Errorf("%s: notes = %q, want the moved line", name, r.Notes)
+		}
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := string(seeded) + "\nservice-account*.json\n"; string(got) != want {
+		t.Errorf("after sync:\n%s\nwant:\n%s", got, want)
+	}
+
+	result, err = Run(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Notes) != 0 || gitignoreStatus(result) != StatusUnchanged {
+		t.Errorf("second run: status %q, notes %q", gitignoreStatus(result), result.Notes)
 	}
 }
 
@@ -247,7 +310,7 @@ func TestRun_ManagedAppend_EditedLegacyFileAppendsBlock(t *testing.T) {
 	}
 	// Documented wart (ADR 0038 D5): the old aikata rule the user kept in
 	// their unmarked section now also appears inside the fresh block.
-	if n := strings.Count(out, "CLAUDE.md"); n != 2 {
+	if n := strings.Count(out, "\nCLAUDE.md\n"); n != 2 {
 		t.Errorf("expected CLAUDE.md twice (user section + new block) per ADR 0038 D5, got %d:\n%s", n, out)
 	}
 }

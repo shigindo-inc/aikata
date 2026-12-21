@@ -18,6 +18,16 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+### Fixed
+
+- `aikata sync`, `aikata fill`, and `aikata init --force` no longer remove
+  lines that you or an agent added inside the aikata block of `.gitignore`.
+  They move the lines below the block and name them
+  ([ADR 0056](./docs/adr/0056-keep-lines-added-inside-the-managed-block.md)).
+- The comment in that block no longer suggests removing lines to commit the
+  generated files, because an update puts them back. Add a line such as
+  `!CLAUDE.md` below the block instead.
+
 ## [0.18.0] - 2026-12-21
 
 **`aikata sync` stops reporting conflicts that only the date caused.** A

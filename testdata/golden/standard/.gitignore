@@ -8,8 +8,8 @@
 /.aikata-proposed/
 
 # --- AI tool-generated artifacts ---
-# Regenerable from canonical AGENTS.md via `aikata generate`. Remove
-# these lines if you would rather commit the generated files.
+# Regenerable from canonical AGENTS.md via `aikata generate`. To commit
+# one of them, add a line such as `!CLAUDE.md` below this block.
 CLAUDE.md
 .cursor/rules/
 .github/copilot-instructions.md

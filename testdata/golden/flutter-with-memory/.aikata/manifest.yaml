@@ -3,7 +3,7 @@ preset: flutter
 lang: en
 files:
     - path: .gitignore
-      sha256: 93be380260ca44fa333de2406521b37fd03c3c1338a3f1fdbf5c54e93479b48b
+      sha256: 4accba7231ac889538bc4d233e12ee8914c0cc3c44605befb8f1c2c074b64117
     - path: AGENTS.md
       sha256: 0142ffc32b8eb0f9c5a2bfdd7405aef6a476761463e6de1c9a7e5ff44ba3c7ef
     - path: ARCHITECTURE.md

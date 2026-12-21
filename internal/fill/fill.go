@@ -78,6 +78,8 @@ type Result struct {
 	// already existed and were left untouched.
 	Written []string
 	Skipped []string
+	// Notes names the lines that moved out of a managed block (ADR 0056).
+	Notes []string
 }
 
 // Run performs one fill invocation against opts.Root.
@@ -123,7 +125,7 @@ func Run(opts Options) (Result, error) {
 	// ignore entries to an adopted repo's existing .gitignore at fill time
 	// rather than deferring them to the next sync. The remaining documents
 	// use write-if-missing so a hand-edited doc is never touched.
-	managedWritten, managedSkipped, err := applyManagedAppend(opts.Root, rendered)
+	managedWritten, managedSkipped, notes, err := applyManagedAppend(opts.Root, rendered)
 	if err != nil {
 		return Result{}, err
 	}
@@ -174,6 +176,7 @@ func Run(opts Options) (Result, error) {
 		Lang:    scaffoldOpts.Lang,
 		Written: written,
 		Skipped: skipped,
+		Notes:   notes,
 	}
 	if err := printSummary(opts.Stdout, res); err != nil {
 		return res, err
@@ -186,7 +189,11 @@ func Run(opts Options) (Result, error) {
 // scaffold.ContentForWrite. A path whose merged content equals what is
 // already on disk is reported as skipped (idempotent); otherwise it is
 // written (created or block-refreshed). Non-managed paths are ignored.
-func applyManagedAppend(root string, rendered map[string]string) (written, skipped []string, err error) {
+func applyManagedAppend(root string, rendered map[string]string) (written, skipped, notes []string, err error) {
+	recorded, err := config.RecordedHashes(root)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("fill: load manifest: %w", err)
+	}
 	for path, body := range rendered {
 		if !managed.IsAppendPath(path) {
 			continue
@@ -195,25 +202,28 @@ func applyManagedAppend(root string, rendered map[string]string) (written, skipp
 		before, readErr := os.ReadFile(full)
 		existed := readErr == nil
 		if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
-			return nil, nil, fmt.Errorf("fill: read %s: %w", path, readErr)
+			return nil, nil, nil, fmt.Errorf("fill: read %s: %w", path, readErr)
 		}
-		out, cErr := scaffold.ContentForWrite(full, path, body)
+		out, cErr := scaffold.ContentForWrite(full, path, body, recorded[path])
 		if cErr != nil {
-			return nil, nil, fmt.Errorf("fill: %w", cErr)
+			return nil, nil, nil, fmt.Errorf("fill: %w", cErr)
 		}
-		if existed && bytes.Equal(before, out) {
+		if existed && bytes.Equal(before, out.Content) {
 			skipped = append(skipped, path)
 			continue
 		}
 		if mkErr := os.MkdirAll(filepath.Dir(full), 0o755); mkErr != nil {
-			return nil, nil, fmt.Errorf("fill: mkdir %s: %w", filepath.Dir(full), mkErr)
+			return nil, nil, nil, fmt.Errorf("fill: mkdir %s: %w", filepath.Dir(full), mkErr)
 		}
-		if wErr := os.WriteFile(full, out, 0o644); wErr != nil {
-			return nil, nil, fmt.Errorf("fill: write %s: %w", path, wErr)
+		if wErr := os.WriteFile(full, out.Content, 0o644); wErr != nil {
+			return nil, nil, nil, fmt.Errorf("fill: write %s: %w", path, wErr)
 		}
 		written = append(written, path)
+		if len(out.Moved) > 0 {
+			notes = append(notes, managed.MovedNote(path, out.Moved))
+		}
 	}
-	return written, skipped, nil
+	return written, skipped, notes, nil
 }
 
 // partitionByPresence sorts rendered paths into those absent on disk
@@ -292,6 +302,11 @@ func printSummary(w io.Writer, res Result) error {
 	}
 	for _, p := range res.Written {
 		if _, err := fmt.Fprintf(w, "  + %s\n", p); err != nil {
+			return err
+		}
+	}
+	for _, note := range res.Notes {
+		if _, err := fmt.Fprintln(w, note); err != nil {
 			return err
 		}
 	}

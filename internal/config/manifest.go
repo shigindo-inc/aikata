@@ -135,6 +135,20 @@ func LoadManifest(root string) (Manifest, error) {
 	return UnmarshalManifest(body)
 }
 
+// RecordedHashes returns the hash of each file in the manifest under root,
+// keyed by path. A project without a manifest has none.
+func RecordedHashes(root string) (map[string]string, error) {
+	m, err := LoadManifest(root)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	hashes := make(map[string]string, len(m.Files))
+	for _, f := range m.Files {
+		hashes[f.Path] = f.SHA256
+	}
+	return hashes, nil
+}
+
 // SaveManifest writes m to .aikata/manifest.yaml under root via an
 // atomic temp-file rename so the destination never sees a partial
 // write. Creates the .aikata/ directory if it does not exist.

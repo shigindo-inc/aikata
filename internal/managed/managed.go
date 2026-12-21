@@ -4,7 +4,8 @@
 //
 // The writer never rewrites the whole file. Instead it appends or
 // refreshes a clearly-marked aikata-owned block while preserving
-// every user-owned byte outside the block. See
+// every user-owned byte outside the block, and moving lines that a user
+// added inside it to below it (ADR 0056). See
 // docs/adr/0018-managed-append-for-project-owned-files.md for the
 // contract and Q-INTEROP-04 for the historical leading position.
 package managed
@@ -12,6 +13,9 @@ package managed
 import (
 	"bytes"
 	"fmt"
+	"strings"
+
+	"github.com/shigindo-inc/aikata/internal/config"
 )
 
 // Block marker text. Once shipped these strings are effectively
@@ -24,17 +28,30 @@ const (
 	BlockEnd   = "# <<< aikata managed <<<"
 )
 
+// Merged is the outcome of ApplyBlock.
+type Merged struct {
+	Content []byte
+	// Moved lists the lines that were inside the old block and now stand
+	// below the new one, in their order.
+	Moved []string
+}
+
 // ApplyBlock returns the new contents of a file after merging the
 // aikata-managed block. Behaviour:
 //
 //   - If existing has a complete BlockStart…BlockEnd pair, the body
 //     between the markers is replaced with newBlock (the markers
 //     themselves are re-emitted from the constants above so a stale
-//     marker line gets normalised).
+//     marker line gets normalised). Lines of the old body that newBlock
+//     does not contain move below the block, unless recordedHash proves
+//     that nobody edited the old body (ADR 0056).
 //   - If existing has no marker pair, a fresh block (markers +
 //     newBlock) is appended at EOF, separated by a single blank line
 //     from any preceding non-empty content.
-//   - If existing is empty, the returned bytes are just the block.
+//   - If existing is empty, the content is just the block.
+//
+// recordedHash is the manifest hash of the body aikata wrote last, or ""
+// when there is none.
 //
 // The newBlock argument must NOT include the markers — callers pass
 // the body they want managed, and ApplyBlock owns the framing.
@@ -43,10 +60,10 @@ const (
 // without a matching end). Idempotency: running ApplyBlock twice
 // with the same newBlock produces byte-identical output the second
 // time.
-func ApplyBlock(existing, newBlock []byte) ([]byte, error) {
+func ApplyBlock(existing, newBlock []byte, recordedHash string) (Merged, error) {
 	startIdx, endIdx, err := findMarkers(existing)
 	if err != nil {
-		return nil, err
+		return Merged{}, err
 	}
 
 	framed := frameBlock(newBlock)
@@ -54,7 +71,7 @@ func ApplyBlock(existing, newBlock []byte) ([]byte, error) {
 	if startIdx < 0 {
 		// No existing block: append at EOF.
 		if len(existing) == 0 {
-			return framed, nil
+			return Merged{Content: framed}, nil
 		}
 		var buf bytes.Buffer
 		buf.Write(existing)
@@ -67,33 +84,69 @@ func ApplyBlock(existing, newBlock []byte) ([]byte, error) {
 		}
 		buf.WriteByte('\n')
 		buf.Write(framed)
-		return buf.Bytes(), nil
+		return Merged{Content: buf.Bytes()}, nil
 	}
 
-	// Replace the block in place.
+	var moved []string
+	if oldBody := blockBody(existing[startIdx:endIdx]); config.HashContent(oldBody) != recordedHash {
+		moved = linesMissingFrom(newBlock, oldBody)
+	}
+
 	var buf bytes.Buffer
 	buf.Write(existing[:startIdx])
 	buf.Write(framed)
-	// Skip past the closing marker line (including its trailing
-	// newline if present) in the source.
-	tailStart := endIdx
-	if tailStart < len(existing) && existing[tailStart] == '\n' {
-		tailStart++
+	if len(moved) > 0 {
+		buf.WriteString("\n" + strings.Join(moved, "\n") + "\n")
 	}
-	if tailStart < len(existing) {
-		// Drop any blank line that immediately followed the old block
-		// (so successive ApplyBlock calls don't accumulate blanks),
-		// then re-emit a single newline separator if the tail has
-		// non-newline content.
-		for tailStart < len(existing) && existing[tailStart] == '\n' {
-			tailStart++
-		}
-		if tailStart < len(existing) {
-			buf.WriteByte('\n')
-			buf.Write(existing[tailStart:])
+	// Blank lines that followed the old block are dropped, so successive
+	// ApplyBlock calls don't accumulate them.
+	if tail := bytes.TrimLeft(existing[endIdx:], "\n"); len(tail) > 0 {
+		buf.WriteByte('\n')
+		buf.Write(tail)
+	}
+	return Merged{Content: buf.Bytes(), Moved: moved}, nil
+}
+
+// MovedNote tells the user which lines of rel moved out of the block. The
+// wording fits a dry run too.
+func MovedNote(rel string, moved []string) string {
+	return fmt.Sprintf("%s: %d line(s) inside the aikata block move below it, because aikata replaces the block:\n    %s",
+		rel, len(moved), strings.Join(moved, "\n    "))
+}
+
+// BlockBody returns what stands between the markers in existing, in the
+// form the manifest hashes. ok is false when there is no complete block.
+func BlockBody(existing []byte) (body []byte, ok bool) {
+	startIdx, endIdx, err := findMarkers(existing)
+	if err != nil || startIdx < 0 {
+		return nil, false
+	}
+	return blockBody(existing[startIdx:endIdx]), true
+}
+
+// blockBody strips the two marker lines from framed. Line endings become
+// LF, because a checkout with CRLF must still match the recorded hash.
+func blockBody(framed []byte) []byte {
+	framed = bytes.ReplaceAll(framed, []byte("\r\n"), []byte("\n"))
+	start := bytes.IndexByte(framed, '\n') + 1
+	end := bytes.LastIndexByte(framed, '\n') + 1
+	return framed[start:end]
+}
+
+// linesMissingFrom returns the non-blank lines of body that block does not
+// contain.
+func linesMissingFrom(block, body []byte) []string {
+	known := make(map[string]bool)
+	for _, line := range strings.Split(string(block), "\n") {
+		known[line] = true
+	}
+	var missing []string
+	for _, line := range strings.Split(string(body), "\n") {
+		if strings.TrimSpace(line) != "" && !known[line] {
+			missing = append(missing, line)
 		}
 	}
-	return buf.Bytes(), nil
+	return missing
 }
 
 // HasBlock reports whether existing contains a complete aikata

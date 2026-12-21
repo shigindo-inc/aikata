@@ -95,6 +95,8 @@ const (
 type FileResult struct {
 	Path   string
 	Status Status
+	// Moved lists the lines that move out of the managed block (ADR 0056).
+	Moved []string
 }
 
 // RunResult aggregates per-file outcomes plus the counts the cobra
@@ -374,6 +376,9 @@ func Run(opts Options) (RunResult, error) {
 			return RunResult{}, err
 		}
 		result.Files = append(result.Files, fileResult)
+		if len(fileResult.Moved) > 0 {
+			result.Notes = append(result.Notes, managed.MovedNote(path, fileResult.Moved))
+		}
 		switch fileResult.Status {
 		case StatusConflict:
 			result.Conflicts++
@@ -484,12 +489,12 @@ func classifyAndMerge(path string, ancestorHash map[string]string, upstream map[
 	// block at sync time too, not the generic 3-way (ADR 0038). This
 	// refreshes only the aikata-owned block and byte-preserves the
 	// user's lines outside the markers, so a managed-append file never
-	// produces conflict markers. In steady state the manifest hash is
-	// intentionally not consulted — the on-disk file carries the framed
-	// block while the manifest records the raw upstream body, so a hash
-	// compare always mismatches; ApplyBlock idempotency is the real
-	// signal. The one exception is the legacy migration below, which is
-	// the *only* place the ancestor hash matters for these paths.
+	// produces conflict markers. The on-disk file carries the framed
+	// block while the manifest records the raw upstream body, so the
+	// hash of the whole file never matches; ApplyBlock idempotency is
+	// the real signal. The ancestor hash only proves that nobody edited
+	// what aikata wrote: the block body (ADR 0056), or the whole file in
+	// the legacy migration below.
 	if managed.IsAppendPath(path) && hasUpstream {
 		if !hasCurrent {
 			if hadAncestor {
@@ -508,9 +513,7 @@ func classifyAndMerge(path string, ancestorHash map[string]string, upstream map[
 		// duplicating every rule on the most common upgrade path. When the
 		// file is still pristine aikata output — markerless AND byte-equal
 		// to the manifest ancestor — replace it wholesale with the framed
-		// block. This is the sole, narrow use of the ancestor hash for a
-		// managed-append path: it distinguishes "legacy aikata output to
-		// migrate" from "user content". A markerless file that diverges
+		// block. A markerless file that diverges
 		// from the ancestor is treated as user-owned content and falls
 		// through to ApplyBlock (data-preserving: it appends our block and
 		// leaves the user's lines, even old aikata rules, untouched).
@@ -521,14 +524,14 @@ func classifyAndMerge(path string, ancestorHash map[string]string, upstream map[
 			}
 			return FileResult{Path: path, Status: StatusUpstreamApplied}, framed, nil
 		}
-		merged, mErr := managed.ApplyBlock(currentBody, []byte(upstreamBody))
+		merged, mErr := managed.ApplyBlock(currentBody, []byte(upstreamBody), ancestor)
 		if mErr != nil {
 			return FileResult{Path: path}, nil, fmt.Errorf("sync: managed-append %s: %w", path, mErr)
 		}
-		if bytes.Equal(merged, currentBody) {
+		if bytes.Equal(merged.Content, currentBody) {
 			return FileResult{Path: path, Status: StatusUnchanged}, nil, nil
 		}
-		return FileResult{Path: path, Status: StatusUpstreamApplied}, merged, nil
+		return FileResult{Path: path, Status: StatusUpstreamApplied, Moved: merged.Moved}, merged.Content, nil
 	}
 
 	switch {
