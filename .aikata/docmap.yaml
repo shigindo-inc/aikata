@@ -1,5 +1,5 @@
 version: 1
-generated: "2026-12-21"
+generated: "2026-12-22"
 docs:
     - path: AGENTS.md
       title: Agent Instructions for aikata Development
@@ -55,7 +55,7 @@ docs:
       title: Changelog
       summary: All notable changes to **aikata** are documented in this file.
       status: draft
-      updated: "2026-12-21"
+      updated: "2026-12-22"
       managed: true
       links:
         - AGENTS.md
@@ -81,6 +81,7 @@ docs:
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0055-skills-are-the-plugin-entry-points.md
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
+        - docs/adr/0058-sync-options-change-the-project.md
     - path: CONTRIBUTING.md
       title: Contributing to aikata
       summary: Thanks for considering a contribution. aikata is a small Go CLI plus a set of canonical markdown documents, so most contributions touch either the `internal/` Go packages or the document set under repo root and `docs/`.
@@ -120,7 +121,7 @@ docs:
       title: aikata
       summary: '**aikata** (相方, *ai-kata*, /aɪˈkɑːtə/) — a lightweight CLI that scaffolds AI-readable markdown documents and per-AI-tool config files in a single command.'
       status: draft
-      updated: "2026-12-21"
+      updated: "2026-12-22"
       managed: true
       links:
         - AGENTS.md
@@ -187,6 +188,7 @@ docs:
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0055-skills-are-the-plugin-entry-points.md
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
+        - docs/adr/0058-sync-options-change-the-project.md
         - docs/decisions/open-questions.md
         - docs/japanese-users.ja.md
         - docs/layout.md
@@ -220,7 +222,7 @@ docs:
       title: SPEC — What & Why
       summary: This document describes **what** aikata does and **why**. For technical design (the **how**), read [ARCHITECTURE.md](./ARCHITECTURE.md). For the release timeline, read [ROADMAP.md](./ROADMAP.md). For terminology, read [GLOSSARY.md](./GLOSSARY.md).
       status: draft
-      updated: "2026-12-21"
+      updated: "2026-12-22"
       managed: true
       links:
         - ARCHITECTURE.md
@@ -245,6 +247,7 @@ docs:
         - docs/adr/0052-adr-inventory.md
         - docs/adr/0053-git-workflow-mode.md
         - docs/adr/0054-sync-ignores-render-date.md
+        - docs/adr/0058-sync-options-change-the-project.md
         - docs/decisions/open-questions.md
     - path: docs/adoption.md
       title: Adopting aikata in an existing repository
@@ -658,6 +661,12 @@ docs:
       summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0018 (the managed block) and ADR 0038 (one block for init and sync), whose bodies stay immutable: this ADR supersedes the rule in ADR 0018 that a refresh replaces everything between the markers, and ADR 0038 D4, that the manifest hash is not consulted; ADR 0003 (Do-No-Harm)'
       status: draft
       updated: "2026-12-21"
+      managed: true
+    - path: docs/adr/0058-sync-options-change-the-project.md
+      title: ADR 0058 — Sync options change the project
+      summary: '- **Status**: Accepted (2026-12-22) - **Date**: 2026-12-22 - **Related**: ADR 0013, whose body stays immutable: this ADR supersedes its rule that the `sync` flags are transient, and the precedence of the manifest over `aikata.yaml` for the language; ADR 0048 (accepting conflicts), ADR 0024 (scope and stack), ADR 0028 (no new settings without evidence)'
+      status: draft
+      updated: "2026-12-22"
       managed: true
     - path: docs/decisions/2026-06-17-watched-external-doc-homes-design.md
       title: Design — CLI/skill responsibility split & watched external doc homes

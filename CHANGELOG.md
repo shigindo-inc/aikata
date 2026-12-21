@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -17,6 +17,27 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
+
+### Changed
+
+- `aikata sync --preset`, `--lang`, and `--with-monorepo` save the setting
+  they change, and `sync` names it. The help said that they apply to one run,
+  but later runs used them too. Add `--dry-run` to try one without writing
+  ([ADR 0058](./docs/adr/0058-sync-options-change-the-project.md)).
+- Every command takes the document language from `.aikata/aikata.yaml`. An
+  edit there now takes effect on the next `aikata sync`.
+
+### Removed
+
+- `aikata sync --stack`. It had almost no effect. Edit `stacks` in
+  `.aikata/aikata.yaml`, or run `aikata enable stack <name>`.
+
+### Fixed
+
+- After `aikata sync --lang ja`, `aikata enable` no longer writes English
+  documents.
+- `aikata sync` rejects `--preset minimal` and unknown languages instead of
+  saving them.
 
 ## [0.18.1] - 2026-12-21
 

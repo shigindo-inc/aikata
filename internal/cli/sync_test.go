@@ -40,14 +40,14 @@ func TestSync_AcceptOneResolvedConflict(t *testing.T) {
 		var buf bytes.Buffer
 		cmd.SetOut(&buf)
 		cmd.SetErr(io.Discard)
-		cmd.SetArgs(append([]string{"--lang", "ja", "--json"}, args...))
+		cmd.SetArgs(append([]string{"--json"}, args...))
 		err := cmd.Execute()
 		return buf.String(), err
 	}
 	for _, name := range []string{"README.md", "SPEC.md"} {
 		write(name, append(read(name), []byte("\nLocal edit.\n")...))
 	}
-	if _, err := run(); err == nil {
+	if _, err := run("--lang", "ja"); err == nil {
 		t.Fatal("expected conflicts after switching the upstream language")
 	}
 	marked := read("README.md")
