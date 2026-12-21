@@ -10,21 +10,6 @@ import (
 	"github.com/shigindo-inc/aikata/internal/config"
 )
 
-// manifestHash returns the recorded SHA-256 for path, or "" if absent.
-func manifestHash(t *testing.T, root, path string) string {
-	t.Helper()
-	m, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	for _, f := range m.Files {
-		if f.Path == path {
-			return f.SHA256
-		}
-	}
-	return ""
-}
-
 func runSync(t *testing.T, root string, opts Options) RunResult {
 	t.Helper()
 	opts.Root = root
@@ -51,8 +36,8 @@ func TestRun_UserOnlyEdit_SurvivesTwoSyncs(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
 
-	upstreamHash := manifestHash(t, root, "SPEC.md")
-	if upstreamHash == "" {
+	template := recordedText(t, root, "SPEC.md")
+	if template == "" {
 		t.Fatal("SPEC.md missing from seed manifest")
 	}
 
@@ -67,8 +52,8 @@ func TestRun_UserOnlyEdit_SurvivesTwoSyncs(t *testing.T) {
 	if res1.Conflicts != 0 {
 		t.Fatalf("run 1 should be conflict-free: %+v", res1)
 	}
-	if h := manifestHash(t, root, "SPEC.md"); h != upstreamHash {
-		t.Errorf("after run 1, SPEC.md ancestor = %q, want upstream hash %q (D1: ancestor must stay at upstream, not absorb user bytes)", h, upstreamHash)
+	if h := recordedText(t, root, "SPEC.md"); h != template {
+		t.Errorf("after run 1, SPEC.md ancestor = %q, want the template %q (D1: ancestor must stay at upstream, not absorb user bytes)", h, template)
 	}
 
 	// Run 2 — the run that used to overwrite.
@@ -116,7 +101,7 @@ func TestRun_UserDeleted_StaysDeletedAcrossTwoSyncs(t *testing.T) {
 	}
 	// The manifest must still carry the entry so run 2 sees user-deleted
 	// rather than upstream-added.
-	if manifestHash(t, root, "docs/troubleshooting.md") == "" {
+	if recordedText(t, root, "docs/troubleshooting.md") == "" {
 		t.Errorf("D1: user-deleted path dropped from manifest; next sync would resurrect it")
 	}
 
@@ -173,7 +158,7 @@ func TestRun_OwnedPath_SkippedAndUntracked(t *testing.T) {
 	if string(got) != string(forked) {
 		t.Errorf("owned README was modified:\n%s", got)
 	}
-	if manifestHash(t, root, "README.md") != "" {
+	if recordedText(t, root, "README.md") != "" {
 		t.Errorf("owned path must be excluded from the manifest")
 	}
 }
@@ -184,21 +169,9 @@ func TestRun_OwnedPath_SkippedAndUntracked(t *testing.T) {
 func TestRun_Reseed_ReanchorsManifest(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
-	upstreamHash := manifestHash(t, root, "SPEC.md")
+	template := recordedText(t, root, "SPEC.md")
 
-	// Corrupt the manifest entry so we can prove reseed re-anchors it.
-	m, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	for i := range m.Files {
-		if m.Files[i].Path == "SPEC.md" {
-			m.Files[i].SHA256 = "deadbeef"
-		}
-	}
-	if err := config.SaveManifest(root, m); err != nil {
-		t.Fatalf("save manifest: %v", err)
-	}
+	setRecorded(t, root, "SPEC.md", "old template\n")
 
 	specPath := filepath.Join(root, "SPEC.md")
 	before, _ := os.ReadFile(specPath)
@@ -207,8 +180,8 @@ func TestRun_Reseed_ReanchorsManifest(t *testing.T) {
 	if len(res.Files) != 0 {
 		t.Errorf("reseed should not produce per-file merge results, got %+v", res.Files)
 	}
-	if h := manifestHash(t, root, "SPEC.md"); h != upstreamHash {
-		t.Errorf("reseed did not re-anchor SPEC.md: got %q, want %q", h, upstreamHash)
+	if h := recordedText(t, root, "SPEC.md"); h != template {
+		t.Errorf("reseed did not re-anchor SPEC.md: got %q, want %q", h, template)
 	}
 	after, _ := os.ReadFile(specPath)
 	if string(before) != string(after) {

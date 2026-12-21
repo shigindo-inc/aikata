@@ -49,7 +49,7 @@ func TestInferFlags_DetectsOptInComponentPairs(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			m := config.Manifest{Files: []config.ManifestFile{{Path: tc.path}}}
+			m := manifestWith(tc.path)
 			var plan scaffold.Options
 			inferFlags(m, &plan)
 			if !tc.get(plan) {
@@ -60,7 +60,7 @@ func TestInferFlags_DetectsOptInComponentPairs(t *testing.T) {
 
 	// Narrow detection: an unrelated manifest must not light any of them up.
 	var f scaffold.Options
-	inferFlags(config.Manifest{Files: []config.ManifestFile{{Path: "README.md"}}}, &f)
+	inferFlags(manifestWith("README.md"), &f)
 	if f.WithModeling || f.WithPrompts || f.WithEnv {
 		t.Errorf("unrelated manifest lit up an opt-in flag: %+v", f)
 	}
@@ -110,7 +110,7 @@ func TestRun_OptInComponents_ParticipateAsManagedDocuments(t *testing.T) {
 			enableComponent(t, root, tc.component)
 
 			for _, rel := range tc.paths {
-				if manifestHash(t, root, rel) == "" {
+				if recordedText(t, root, rel) == "" {
 					t.Fatalf("%s missing from manifest after enable", rel)
 				}
 			}
@@ -120,7 +120,7 @@ func TestRun_OptInComponents_ParticipateAsManagedDocuments(t *testing.T) {
 					if got := statusOf(res, rel); got != StatusUnchanged {
 						t.Errorf("sync %d: %s = %q, want %q", pass+1, rel, got, StatusUnchanged)
 					}
-					if manifestHash(t, root, rel) == "" {
+					if recordedText(t, root, rel) == "" {
 						t.Errorf("sync %d: %s must keep its manifest entry", pass+1, rel)
 					}
 					if _, err := os.Stat(filepath.Join(root, rel)); err != nil {

@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"strings"
 	"testing"
-
-	"github.com/shigindo-inc/aikata/internal/config"
 )
 
 // applied is ApplyBlock without a recorded hash, for tests about the content.
@@ -67,7 +65,7 @@ func TestApplyBlock_ReplacesExistingBlock(t *testing.T) {
 // later pattern still wins over an earlier one.
 func TestApplyBlock_MovesAddedLines(t *testing.T) {
 	existing := []byte("top/\n\n" + BlockStart + "\n.env\n# keys\nkey-*.json\n\n!key-test.json\n" + BlockEnd + "\n\nfoot.local\n")
-	got, err := ApplyBlock(existing, []byte(".env\nGEMINI.md\n"), "hash-of-another-body")
+	got, err := ApplyBlock(existing, []byte(".env\nGEMINI.md\n"), "another body\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,14 +87,14 @@ func TestApplyBlock_MovesAddedLines(t *testing.T) {
 }
 
 // TestApplyBlock_ReplacesUneditedBlock: a line that the template dropped is
-// not the user's, and the recorded hash proves it, also in a CRLF checkout.
+// not the user's, and the recorded body proves it, also in a CRLF checkout.
 func TestApplyBlock_ReplacesUneditedBlock(t *testing.T) {
 	body := ".env\nretired.md\n"
 	for name, existing := range map[string]string{
 		"LF":   string(Frame([]byte(body))),
 		"CRLF": strings.ReplaceAll(string(Frame([]byte(body))), "\n", "\r\n"),
 	} {
-		got, err := ApplyBlock([]byte(existing), []byte(".env\n"), config.HashContent([]byte(body)))
+		got, err := ApplyBlock([]byte(existing), []byte(".env\n"), body)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -41,6 +41,12 @@ func TestParseStatus(t *testing.T) {
 			name: "links to documents that are not ADRs are ignored", ok: true, class: ClassEffective, line: 1, links: []int{12, 13},
 			body: "- **Status**: Accepted ([notes](../research/2026-11-23-launch.md), [ADR](../adr/0012-a.md), [old](/docs/adr/0013-b.md))\n",
 		},
+		{name: "katakana key, translated value", body: "- **ステータス**: 採用 (Accepted)\n", ok: true, class: ClassEffective, line: 1},
+		{
+			name: "translated value, full-width parentheses", ok: true, class: ClassSuperseded, line: 1, links: []int{12},
+			body: "- **ステータス**: 置き換え済み（Superseded by ADR 0012）\n",
+		},
+		{name: "translation without a decision word", body: "- **ステータス**: 承認済み（2026-12-02）\n", ok: true, class: ClassUnknown, line: 1},
 		{name: "first word is not a decision word", body: "> **状態**: 一部 active。\n", ok: true, class: ClassUnknown, line: 1},
 		{name: "rejected", body: "- **Status**: Rejected\n", ok: true, class: ClassRetired, line: 1},
 		{name: "frontmatter is not read", body: "---\nstatus: accepted\n---\n\n# T\n", ok: false},
@@ -74,6 +80,8 @@ func TestStatus_HasReason(t *testing.T) {
 		"Deprecated since 2026-12-02: no users":   true,
 		"Deprecated: depends on a removed option": true,
 		"deprecated（2026年12月2日。対象の機能を撤去した）":       true,
+
+		"非推奨 (Deprecated)": false,
 	} {
 		if got := (Status{Raw: raw}).HasReason(); got != want {
 			t.Errorf("HasReason(%q) = %v, want %v", raw, got, want)

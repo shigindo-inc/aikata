@@ -5,66 +5,56 @@ import (
 	"fmt"
 	"maps"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/managed"
 )
 
-const (
-	conflictStart    = "<<<<<<< current (your edits)"
-	conflictAncestor = "||||||| ancestor (.aikata/manifest.yaml)"
-	conflictEnd      = ">>>>>>> upstream"
-)
-
 func hasSyncConflictMarkers(body []byte) bool {
 	for line := range bytes.Lines(body) {
 		switch strings.TrimRight(string(line), "\r\n") {
-		case conflictStart, conflictAncestor, conflictEnd:
+		case conflictLabels.Ours, conflictLabels.Base, conflictLabels.Theirs:
 			return true
 		}
 	}
 	return false
 }
 
-func acceptConflicts(opts Options, manifest config.Manifest, hashes map[string]string, upstream map[string]string, isOwned func(string) bool) (RunResult, error) {
+// acceptConflicts records the current template as the base of each named
+// file, so that the next sync takes the difference for the user's edit. It
+// returns the new manifest entries and writes nothing.
+//
+// Nothing tells a resolution from an edit that never conflicted: keeping
+// the old text is a resolution too. So a path is accepted whenever its
+// template changed.
+func acceptConflicts(opts Options, bases map[string]config.Rendering, r *renderer, today string, isOwned func(string) bool) (RunResult, map[string]config.Rendering, error) {
 	var result RunResult
-	accepted := make(map[string]string)
+	files := maps.Clone(bases)
+	accepted := make(map[string]bool)
 	for _, raw := range opts.AcceptConflicts {
 		path := filepath.ToSlash(filepath.Clean(raw))
-		body, exists := upstream[path]
-		if !exists || isOwned(path) || managed.IsAppendPath(path) {
-			return RunResult{}, fmt.Errorf("cannot accept %q: it is not a mergeable template path", raw)
-		}
-		if _, seen := accepted[path]; seen {
+		if accepted[path] {
 			continue
 		}
-		file, marked, err := classifyAndMerge(path, hashes, upstream, opts.Root)
+		d, err := loadDocument(opts.Root, path, bases, r, today)
 		if err != nil {
-			return RunResult{}, err
+			return RunResult{}, nil, err
 		}
-		if file.Status == StatusConflict && marked == nil {
-			return RunResult{}, fmt.Errorf("cannot accept %q: remove the remaining sync conflict markers first", raw)
+		switch {
+		case d.today == nil || isOwned(path) || managed.IsAppendPath(path):
+			return RunResult{}, nil, fmt.Errorf("cannot accept %q: it is not a mergeable template path", raw)
+		case !d.exists:
+			return RunResult{}, nil, fmt.Errorf("cannot accept %q: the file does not exist", raw)
+		case hasSyncConflictMarkers(d.current):
+			return RunResult{}, nil, fmt.Errorf("cannot accept %q: remove the remaining sync conflict markers first", raw)
+		case !d.templateChanged():
+			return RunResult{}, nil, fmt.Errorf("cannot accept %q: its template has not changed, so there is no conflict to resolve", raw)
 		}
-		// Taking the template's side resolves the conflict into a match.
-		if file.Status != StatusConflict && file.Status != StatusBothMatch {
-			return RunResult{}, fmt.Errorf("cannot accept %q: no divergent resolution for the selected templates; run ordinary sync for clean paths", raw)
-		}
-		accepted[path] = config.HashContent([]byte(body))
+		accepted[path] = true
+		files[path] = *d.upstream
 		result.Files = append(result.Files, FileResult{Path: path, Status: StatusResolutionAccepted})
 		result.Applied++
 	}
-
-	if !opts.DryRun {
-		maps.Copy(hashes, accepted)
-		manifest.Files = make([]config.ManifestFile, 0, len(hashes))
-		for _, path := range slices.Sorted(maps.Keys(hashes)) {
-			manifest.Files = append(manifest.Files, config.ManifestFile{Path: path, SHA256: hashes[path]})
-		}
-		if err := config.SaveManifest(opts.Root, manifest); err != nil {
-			return RunResult{}, fmt.Errorf("record resolved conflicts: %w", err)
-		}
-	}
-	return result, nil
+	return result, files, nil
 }

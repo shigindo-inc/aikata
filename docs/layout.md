@@ -47,7 +47,8 @@ Top-level minimalism caps the project root at **8 non-hidden files** after
 | `CONTRIBUTING.md` / `SECURITY.md` | Contributor / security policy | `--oss` (v1.0) | — | prose (not frontmatter-validated) |
 
 "✅ canonical" = present in `canonicalDocNames`; checked for frontmatter and update dates under the default `doctor`
-scope. The relative-file link check applies to the root `AGENTS.md`.
+scope. The link check covers the same documents. A broken link is an error in the root
+`AGENTS.md` and a warning elsewhere.
 
 ## 2. `docs/` subtrees (scaffolded for user projects)
 
@@ -70,8 +71,9 @@ The surface `aikata doctor` manages by default (`managedDocGlobs`).
 ### Editing these files
 
 The scaffolded files are yours to edit. `aikata sync` keeps your version, on
-every run. If the template of a file you edited changes too, `sync` reports a
-conflict and marks both versions in the file.
+every run. If the template of a file you edited changes too, `sync` adds the
+template's changes to your version. It marks a conflict only where both
+changed the same lines.
 
 To stop comparing a file that you took over, such as `README.md`, list it
 under `sync.own` in `.aikata/aikata.yaml`
@@ -87,7 +89,7 @@ minimalism.
 | Path | Role | Governed by |
 |---|---|---|
 | `.aikata/aikata.yaml` | Project config (schema v2) | [ADR 0008](./adr/0008-aikata-owned-config-directory.md) / [ADR 0016](./adr/0016-aikata-yaml-schema-v2.md) |
-| `.aikata/manifest.yaml` | Rendered-file hashes for `sync` 3-way merge | [ADR 0014](./adr/0014-manifest-living-record.md) |
+| `.aikata/manifest.yaml` | Template text that each file last received, for the `sync` 3-way merge | [ADR 0061](./adr/0061-manifest-holds-the-template-text.md) |
 | `.aikata/docmap.yaml` · `.aikata/docmap.md` | Doc map (derived; not manifest-tracked) | [ADR 0044](./adr/0044-doc-map-derived-artifact.md) |
 | `.aikata-proposed/` | Proposal tree from `init` in a non-empty dir (transient) | [ADR 0037](./adr/0037-tighten-adoption-mutation-boundaries.md) |
 | Generated AI-tool artifacts (`CLAUDE.md`, `.cursor/rules/`, …) | Disposable; overwritten by `generate`, which refuses files it did not generate | [ADR 0002](./adr/0002-agents-md-as-canonical.md), [ADR 0060](./adr/0060-generate-replaces-only-its-own-files.md) |
@@ -100,7 +102,6 @@ managed surface:
 
 - `docs/decisions/` — open questions and design notes (this file lives here
   too).
-- `docs/origin/` — historical planning docs (do not edit).
 - `docs/roadmap-archive.md` — archived released-milestone detail
   ([ADR 0039](./adr/0039-documentation-hygiene-and-context-budget.md)).
 

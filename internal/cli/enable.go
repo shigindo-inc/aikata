@@ -76,6 +76,11 @@ func newEnableLeafCmd(c components.Component) *cobra.Command {
 				}
 				return fmt.Errorf("enable %s: load config: %w", c.Name(), err)
 			}
+			// Checked before any document is written, because the new
+			// document could not be recorded.
+			if _, err := config.LoadManifest(target); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return &ExitError{Code: 2, Err: fmt.Errorf("enable %s: %w", c.Name(), err)}
+			}
 			var mode config.GitMode
 			if cmd.Flags().Changed("mode") {
 				if mode, err = config.ParseGitMode(gitMode); err != nil {

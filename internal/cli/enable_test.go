@@ -159,3 +159,25 @@ func TestEnable_UnknownCapability_Exit2(t *testing.T) {
 		t.Errorf("expected message to mention 'unknown capability'; got %q", err.Error())
 	}
 }
+
+// The new document could not be recorded in a version 1 manifest, so enable
+// must stop before it writes anything.
+func TestEnable_OldManifest_WritesNothing(t *testing.T) {
+	root := t.TempDir()
+	writeAikataYamlV2(t, root, "demo")
+	manifest := "version: 1\npreset: standard\nlang: en\nfiles: []\n"
+	if err := os.WriteFile(config.ManifestPath(root), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err := runEnableFromRoot(t, root, "ui")
+	var exit *ExitError
+	if !errors.As(err, &exit) || exit.Code != 2 || !strings.Contains(err.Error(), "aikata sync") {
+		t.Errorf("error = %v, want exit code 2 and the command that converts", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "UI.md")); !os.IsNotExist(err) {
+		t.Error("enable wrote the document")
+	}
+	if got, err := os.ReadFile(config.ManifestPath(root)); err != nil || string(got) != manifest {
+		t.Errorf("enable changed the manifest: %q, %v", got, err)
+	}
+}

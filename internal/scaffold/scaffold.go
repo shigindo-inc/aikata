@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/shigindo-inc/aikata/internal/components"
 	"github.com/shigindo-inc/aikata/internal/config"
@@ -192,6 +195,14 @@ func Render(opts Options) (map[string]string, error) {
 // final writeAll / dry-run. The returned map is keyed by
 // target-relative path and includes `.aikata/manifest.yaml`.
 func renderInto(opts Options) (map[string]string, error) {
+	// One time for the whole run: the manifest records the date that the
+	// templates print.
+	now := time.Now()
+	if opts.Clock != nil {
+		now = opts.Clock()
+	}
+	opts.Clock = func() time.Time { return now }
+
 	langDir, err := resolveLangDir("presets/"+opts.Preset, opts.Lang, opts.Stdout)
 	if err != nil {
 		return nil, err
@@ -271,6 +282,23 @@ func renderInto(opts Options) (map[string]string, error) {
 		}
 	}
 
+	// The flutter and typescript presets already contain their own guide.
+	// Rendering every listed stack also covers those that
+	// `aikata enable stack` added to another preset.
+	for _, stack := range opts.Stacks {
+		// aikata.yaml may name a stack that has no bundled guide.
+		if !slices.Contains(components.Stacks(), stack) {
+			continue
+		}
+		guide, err := components.RenderStackGuide(stack, sfp)
+		if err != nil {
+			return nil, fmt.Errorf("scaffold: %w", err)
+		}
+		for k, v := range guide {
+			rendered[k] = v
+		}
+	}
+
 	// Opt-in workflow guides (ADR 0026). Like stacks this is a list
 	// axis, so it lives outside the boolean optionalSpecs table. Each
 	// enabled domain renders docs/workflows/<domain>.md via the same
@@ -305,8 +333,9 @@ func renderInto(opts Options) (map[string]string, error) {
 	// behaviour-preserving there (internal/doctor/scope.go).
 	if presetHasStructuredConfig(opts.Preset) {
 		manifestRel := config.PrimaryDir + "/" + config.ManifestFilename
-		configRel := config.PrimaryDir + "/" + config.Filename
-		manifest := config.BuildManifest(opts.Preset, opts.Lang, rendered, []string{manifestRel, configRel})
+		documents := maps.Clone(rendered)
+		delete(documents, config.PrimaryDir+"/"+config.Filename)
+		manifest := config.BuildManifest(opts.Preset, opts.Lang, config.RenderDate(now), documents)
 		manifestBytes, err := config.MarshalManifest(manifest)
 		if err != nil {
 			return nil, err
@@ -496,16 +525,16 @@ func writeAll(w io.Writer, targetDir string, rendered map[string]string) error {
 	// Read before the loop, which overwrites the manifest. A manifest that
 	// cannot be read only means no proof that a managed block is unedited,
 	// so its lines are kept; --force must still be able to replace it.
-	recorded, err := config.RecordedHashes(targetDir)
-	if err != nil {
-		recorded = nil
+	var recorded map[string]config.Rendering
+	if m, err := config.LoadManifest(targetDir); err == nil {
+		recorded = m.Files
 	}
 	for _, rel := range keys {
 		full := filepath.Join(targetDir, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return fmt.Errorf("scaffold: mkdir %s: %w", filepath.Dir(full), err)
 		}
-		body, werr := ContentForWrite(full, rel, rendered[rel], recorded[rel])
+		body, werr := ContentForWrite(full, rel, rendered[rel], recorded[rel].Text)
 		if werr != nil {
 			return fmt.Errorf("scaffold: prepare %s: %w", full, werr)
 		}
@@ -528,13 +557,13 @@ func writeAll(w io.Writer, targetDir string, rendered map[string]string) error {
 // one representation (ADR 0038): a fresh write is the framed standalone
 // block, and an existing file is merged in place so the user's content
 // outside the markers survives (ADR 0018), and lines added inside them
-// move out (ADR 0056; recordedHash is the manifest hash of rel, or "").
+// move out (ADR 0056; recorded is the manifest text of rel, or "").
 // For everything else the rendered content is returned verbatim.
 //
 // Exported so `aikata fill` reuses the exact same managed-append
 // representation `init` produces instead of writing a raw, markerless
 // `.gitignore` that the next sync would have to reframe.
-func ContentForWrite(fullPath, rel, rendered, recordedHash string) (managed.Merged, error) {
+func ContentForWrite(fullPath, rel, rendered, recorded string) (managed.Merged, error) {
 	if !managed.IsAppendPath(rel) {
 		return managed.Merged{Content: []byte(rendered)}, nil
 	}
@@ -548,7 +577,7 @@ func ContentForWrite(fullPath, rel, rendered, recordedHash string) (managed.Merg
 		}
 		return managed.Merged{}, fmt.Errorf("read existing %s: %w", fullPath, err)
 	}
-	merged, err := managed.ApplyBlock(existing, []byte(rendered), recordedHash)
+	merged, err := managed.ApplyBlock(existing, []byte(rendered), recorded)
 	if err != nil {
 		return managed.Merged{}, fmt.Errorf("merge managed block in %s: %w", fullPath, err)
 	}

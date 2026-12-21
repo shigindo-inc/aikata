@@ -23,6 +23,9 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
   than 30 days ago, or has more than 200 lines
   ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+- `aikata doctor` checks the links in every document it validates, not only in
+  `AGENTS.md`. A broken link outside `AGENTS.md` is a warning, so
+  `doctor --strict` can now fail where it passed before.
 - `aikata doctor --context` lists every file Claude Code loads at session
   start: `.claude/CLAUDE.md`, the rules in `.claude/rules/`, and `AGENTS.md`
   when Claude Code reads it directly. It warns when Claude Code ignores
@@ -31,9 +34,26 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Changed
 
+- **BREAKING**: `aikata sync` converts `.aikata/manifest.yaml` to version 2,
+  which aikata v0.18 and older cannot read. Everyone who works on the project,
+  and its CI, needs the new version. Until the conversion, `aikata enable`
+  and `aikata fill` stop and ask you to run `aikata sync`
+  ([ADR 0061](./docs/adr/0061-manifest-holds-the-template-text.md)).
+- `aikata sync` merges line by line. When you and a template changed different
+  lines of a file, the file gets both changes and the new status `merged`.
+  Conflict markers go only around lines that both changed, and show the old
+  template text. Files that you had edited before the conversion can still
+  conflict as a whole once.
+- `aikata sync --accept-conflict` also accepts a file in which you kept the
+  old template text.
 - The `AGENTS.md` templates and the `track-context` skill name one owner for
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.
+- The `AGENTS.md` templates say what to do when an ADR and the code differ: an
+  accepted ADR is a decision, not proof that the code follows it
+  ([#154](https://github.com/shigindo-inc/aikata/issues/154)).
+- The git workflow guide says how to check that a branch was merged before you
+  delete it. `git branch --merged` does not list squash-merged branches.
 - `aikata sync --preset`, `--lang`, and `--with-monorepo` save the setting
   they change, and `sync` names it. The help said that they apply to one run,
   but later runs used them too. Add `--dry-run` to try one without writing
@@ -65,6 +85,21 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
+- `aikata doctor` no longer warns about a missing status line in a new Japanese
+  ADR. `aikata new adr` now writes `**Status**: Proposed` there too, and
+  `doctor` and `aikata list adrs` also read `**ステータス**` lines and values
+  such as `採用 (Accepted)`.
+- `aikata doctor` and `aikata map` no longer read links shown in code as real
+  links, and understand link titles, `<...>` destinations, percent-encoding,
+  and links that start with `/`.
+- The `migrate-structure` skill no longer sends the agent to a
+  `docs/layout.md` that is not part of the installed skill. The skill has the
+  common cases itself and links to the full layout on GitHub.
+- A guide added with `aikata enable stack` stays managed. The next
+  `aikata sync` used to drop it from the manifest, so it got no more template
+  updates. If that happened to you, `sync` picks the guide up again. If you
+  edited it, `sync` reports one conflict
+  ([#210](https://github.com/shigindo-inc/aikata/issues/210)).
 
 ## [0.18.1] - 2026-12-21
 

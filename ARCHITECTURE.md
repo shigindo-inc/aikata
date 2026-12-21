@@ -118,7 +118,7 @@ aikata/
 | `internal/config` | Parse / write `.aikata/aikata.yaml` | YAML schema and migration logic. |
 | `internal/presets` | Preset registry; merges presets with flags | Pure logic, no I/O. |
 | `internal/templates` | Wraps `embed.FS`, performs Go-template rendering | Knows about template syntax; not about presets. |
-| `internal/docmeta` | Shared document-metadata parsing (frontmatter + Markdown link extraction) | Pure logic, no I/O; reused by `doctor` and `docmap` so link parsing cannot drift. |
+| `internal/docmeta` | Shared document-metadata parsing (frontmatter, links and how they resolve, code to skip) | Pure logic, no I/O; reused by `doctor`, `docmap`, and `adr` so link parsing cannot drift. |
 | `internal/docmap` | Build the doc map (`.aikata/docmap.yaml` / `.aikata/docmap.md`) from the document surface | Reads documents only — no source code. See §13. |
 
 ---
@@ -153,7 +153,7 @@ the repository layout in §2 is the **producer**.
 │   └── troubleshooting.md
 └── .aikata/
     ├── aikata.yaml        # Project config (schema v2)
-    ├── manifest.yaml      # Rendered-file hashes for `sync` (ADR 0014)
+    ├── manifest.yaml      # Template text last received, for `sync` (ADR 0061)
     ├── docmap.yaml        # Doc map — structured data (derived; ADR 0044)
     └── docmap.md          # Doc map — tree + Mermaid link-graph (derived)
 ```
@@ -241,11 +241,11 @@ of these — do not invent an eighth.
 |---|---|---|---|---|---|---|
 | 1 | **Overwrite (disposable)** | write | **overwrite** when aikata generated the file; else **error** before any write (also for a symlink in the path) | `aikata generate` artifacts (`CLAUDE.md`, `.cursor/rules/main.mdc`) | `internal/generate` `checkOwnership` → `writeAll` | 0002 / 0060 |
 | 2 | **Atomic full-tree write** | write all-or-nothing | overwrite (only reached with `--force`; else → #6) | `aikata init` greenfield scaffold | `scaffold.writeAll` | — |
-| 3 | **Managed-append (block)** | write the framed block (markers + body) | merge: replace only the `# >>> aikata managed >>>` block, byte-preserve user lines, move lines added inside the block below it | `.gitignore` at init **and** `aikata sync` time | `scaffold.contentForWrite` + `sync.classifyAndMerge` + `internal/managed` (`ApplyBlock` / `Frame` / `IsAppendPath`) | 0018 / 0038 / 0056 |
+| 3 | **Managed-append (block)** | write the framed block (markers + body) | merge: replace only the `# >>> aikata managed >>>` block, byte-preserve user lines, move lines added inside the block below it | `.gitignore` at init **and** `aikata sync` time | `scaffold.contentForWrite` + `sync` `mergeManaged` + `internal/managed` (`ApplyBlock` / `Frame` / `IsAppendPath`) | 0018 / 0038 / 0056 |
 | 4 | **Create-or-skip (`writeIfMissing`)** | write | **skip** + notice (never overwrite) | single-file capabilities (`enable ui/api/tdd/changelog/prompts/env`, `memory`) | `singleFile.Add` → `writeIfMissing` | 0004 / 0034 / 0037 |
 | 5 | **Refuse-on-collision** | write | **error** (refuse; leave untouched) | one-off artifacts (`new adr/app-icon/mascot`) | `oneOffArtifact.Add` | 0031 |
 | 6 | **Proposal fallback** | n/a | render the whole scaffold under `.aikata-proposed/`, exit 0; refuse if that tree is non-empty (`ErrProposalExists`) | `aikata init` in a non-empty dir without `--force` | `scaffold.Run` | 0037 |
-| 7 | **3-way merge** | re-create unless `user-deleted` (0019) | merge vs manifest ancestor: `user-only-edit` preserved, conflicts get git-style markers | `aikata sync` | `internal/sync` | 0011 / 0025 |
+| 7 | **3-way merge** | re-create unless `user-deleted` (0019) | merge vs manifest ancestor: `user-only-edit` preserved, edits to different lines combined, git-style markers around lines that both changed | `aikata sync` | `internal/sync` + `internal/textmerge` | 0011 / 0025 / 0061 |
 
 Two cross-cutting modifiers sit on top of the table:
 
@@ -257,12 +257,9 @@ Two cross-cutting modifiers sit on top of the table:
   records nothing (the artifact becomes project-owned immediately); #1
   artifacts are never manifest-tracked (disposable). ADR 0014.
   Managed-append paths (#3) are an exception on `sync`: they re-run the
-  block merge directly rather than the #7 hash 3-way, so in steady state
-  the manifest hash is recorded but not consulted for them — the on-disk
-  file carries the framed block while the manifest holds the raw body, so
-  a hash compare would always mismatch. The one place the hash *is* read
-  is the one-time migration of a pre-0.9.8 markerless file. Both are
-  intentional; see ADR 0038.
+  block merge directly rather than the #7 line merge. The manifest holds the
+  body of their block. It only shows whether the user edited the block
+  (ADR 0056), or an old file without markers (ADR 0038).
 
 Config files (`.aikata/aikata.yaml`, `.aikata/manifest.yaml`) are always
 written atomically (temp + rename, `internal/config`), with lazy

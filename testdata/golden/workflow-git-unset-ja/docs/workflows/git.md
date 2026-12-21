@@ -40,6 +40,9 @@ samplekata の共同作業ポリシー。ブランチ・コミット・プルリ
 - **Squash マージのみ。** PR は Conventional Commits に従う subject を持つ
   単一の squash コミットとしてマージし、`main` の履歴を線形かつ
   1 変更 = 1 コミットに保つ。
+- **ブランチを消す前に PR を確かめる。** squash マージしたブランチは
+  `git branch --merged` に出ない。PR がマージ済みで、PR に入っていない
+  コミットがブランチに無いときだけ消す。
 
 ## レビューとマージ (Review and merge)
 

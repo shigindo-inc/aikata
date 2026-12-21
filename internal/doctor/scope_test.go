@@ -47,19 +47,20 @@ func TestManagedIncludeGlobs_StaticSetMatchesCanonicalAndManagedDirs(t *testing.
 // recorded in .aikata/manifest.yaml join the managed set, so adopted
 // projects keep validating files outside the static name list.
 func TestManagedIncludeGlobs_UnionsManifestEntries(t *testing.T) {
-	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".aikata"), 0o755); err != nil {
-		t.Fatalf("mkdir: %v", err)
-	}
-	manifest := "version: 1\npreset: standard\nlang: en\nfiles:\n" +
-		"    - path: docs/custom/handbook.md\n      sha256: abc\n"
-	if err := os.WriteFile(filepath.Join(root, ".aikata", "manifest.yaml"), []byte(manifest), 0o644); err != nil {
-		t.Fatalf("write manifest: %v", err)
-	}
-
-	globs := ManagedIncludeGlobs(root)
-	if !MatchAny(globs, "docs/custom/handbook.md") {
-		t.Errorf("manifest-tracked path should be in scope: %v", globs)
+	for name, files := range map[string]string{
+		"version 1": "version: 1\nfiles:\n    - path: docs/custom/handbook.md\n      sha256: abc\n",
+		"version 2": "version: 2\nfiles:\n    docs/custom/handbook.md:\n        date: \"2026-11-03\"\n        text: abc\n",
+	} {
+		root := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(root, ".aikata"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, ".aikata", "manifest.yaml"), []byte(files), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if globs := ManagedIncludeGlobs(root); !MatchAny(globs, "docs/custom/handbook.md") {
+			t.Errorf("%s: manifest-tracked path should be in scope: %v", name, globs)
+		}
 	}
 }
 

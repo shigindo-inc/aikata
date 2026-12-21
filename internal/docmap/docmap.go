@@ -13,7 +13,6 @@ package docmap
 import (
 	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -186,16 +185,10 @@ func scan(dir string, targets, exclude []string) (paths []string, bodies map[str
 // and keeps only those landing on another tracked document (excluding a
 // self-link). The result is sorted and de-duplicated.
 func edges(body []byte, fromRel string, tracked map[string]struct{}) []string {
-	dir := path.Dir(fromRel) // slash-form; "." for root documents
 	seen := make(map[string]struct{})
 	var out []string
 	for _, link := range docmeta.ExtractLinks(body) {
-		target := link.Target
-		if dir != "." {
-			target = path.Join(dir, target)
-		} else {
-			target = path.Clean(target)
-		}
+		target := link.Resolve(fromRel)
 		if target == fromRel {
 			continue
 		}

@@ -171,27 +171,15 @@ func TestRun_AcceptConflict_UsesLastSyncedLang(t *testing.T) {
 	if err := os.WriteFile(readme, []byte("# Mine\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	m, cfg := settings(t, root)
-	var template string
-	for i, f := range m.Files {
-		if f.Path == "README.md" {
-			template = f.SHA256
-			m.Files[i].SHA256 = strings.Repeat("0", 64)
-		}
-	}
-	if err := config.SaveManifest(root, m); err != nil {
-		t.Fatal(err)
-	}
+	template := recordedText(t, root, "README.md")
+	setRecorded(t, root, "README.md", "old template\n")
+	_, cfg := settings(t, root)
 	cfg.Project.Lang = "ja"
 	if err := config.Save(root, cfg); err != nil {
 		t.Fatal(err)
 	}
 	syncWith(t, Options{Root: root, AcceptConflicts: []string{"README.md"}})
-	recorded, err := config.RecordedHashes(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if recorded["README.md"] != template {
+	if recordedText(t, root, "README.md") != template {
 		t.Error("the acceptance recorded another language's template")
 	}
 }

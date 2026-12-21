@@ -24,12 +24,8 @@ func TestInferFlags_DetectsMonorepo(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			m := config.Manifest{}
-			for _, p := range tc.paths {
-				m.Files = append(m.Files, config.ManifestFile{Path: p})
-			}
 			var plan scaffold.Options
-			inferFlags(m, &plan)
+			inferFlags(manifestWith(tc.paths...), &plan)
 			got := plan.WithMonorepo
 			if got != tc.want {
 				t.Errorf("WithMonorepo for %+v = %v, want %v", tc.paths, got, tc.want)
@@ -77,14 +73,7 @@ func TestDerivePlan_Rebaseline_HonoursAikataYaml(t *testing.T) {
 // yet.
 func TestDerivePlan_Manifest_AikataYamlORs(t *testing.T) {
 	// Manifest knows about UI.md but nothing else opt-in.
-	m := config.Manifest{
-		Version: 1,
-		Preset:  "standard",
-		Lang:    "en",
-		Files: []config.ManifestFile{
-			{Path: "UI.md"},
-		},
-	}
+	m := manifestWith("UI.md")
 	// aikata.yaml intends monorepo + tdd, plus a flutter stack.
 	cfg := config.AikataYaml{
 		Project: config.Project{Lang: "ja"}, // the manifest only records the last sync
@@ -123,14 +112,7 @@ func TestDerivePlan_Manifest_AikataYamlORs(t *testing.T) {
 // projects that have not yet been re-touched by a writer.
 func TestDerivePlan_SchemaV2_ComponentsOR(t *testing.T) {
 	// Manifest knows about UI.md only.
-	m := config.Manifest{
-		Version: 1,
-		Preset:  "standard",
-		Lang:    "en",
-		Files: []config.ManifestFile{
-			{Path: "UI.md"},
-		},
-	}
+	m := manifestWith("UI.md")
 	// Schema-v2 cfg declares memory + tdd + monorepo explicitly. UI is
 	// false in the schema but still inferable from the manifest; the
 	// OR-merge must keep UI true.

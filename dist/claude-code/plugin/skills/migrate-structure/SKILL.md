@@ -1,17 +1,15 @@
 ---
 name: migrate-structure
-description: Use when the user wants to bring an existing repository into aikata's recommended document layout — relocating off-structure documents (an ADR sitting outside docs/adr/, memory notes outside docs/memory/, a stack brief outside docs/stacks/, etc.) into the homes defined by docs/layout.md, with every move shown as a dry-run plan first and applied only after explicit confirmation via git mv. Triggers on "tidy up our docs structure", "move these docs into the right aikata folders", "reconcile our repo with the recommended layout", "where should this document live?", or after adopting a repo with aikata fill leaves documents off-structure. Read-only proposal until you approve; never rewrites document contents. For adding missing canonical docs use manage-docs (aikata fill); for the daily context loop use track-context.
+description: Use when the user wants to bring an existing repository into aikata's recommended document layout — relocating off-structure documents (an ADR sitting outside docs/adr/, memory notes outside docs/memory/, a stack brief outside docs/stacks/, etc.) into the homes that aikata recommends, with every move shown as a dry-run plan first and applied only after explicit confirmation via git mv. Triggers on "tidy up our docs structure", "move these docs into the right aikata folders", "reconcile our repo with the recommended layout", "where should this document live?", or after adopting a repo with aikata fill leaves documents off-structure. Read-only proposal until you approve; never rewrites document contents. For adding missing canonical docs use manage-docs (aikata fill); for the daily context loop use track-context.
 ---
 
 # migrate-structure
 
 This skill helps bring an **existing** repository into aikata's recommended
-document layout: it relocates *off-structure* documents into the homes that
-[`docs/layout.md`](../../docs/layout.md) defines, one reviewed move at a
-time. It is the **reconcile** corner of the prescriptive / descriptive /
-reconcile triad (ADR 0046): `docs/layout.md` says where documents *should*
-live, the doc map records where they *do* live, and this skill proposes
-moving the difference into place.
+document layout: it relocates *off-structure* documents into their
+recommended homes, one reviewed move at a time. The table in step 2 says
+where documents *should* live, the doc map records where they *do* live, and
+this skill proposes moving the difference into place.
 
 You are in an aikata-managed repository when the root has an `AGENTS.md`
 and/or a `.aikata/aikata.yaml`. If neither is present, this skill does not
@@ -51,8 +49,9 @@ documents, the repo is already aligned — say so and stop.
 
 ### 2. Propose a destination per external document
 
-For each `managed: false` document, decide its home from
-[`docs/layout.md`](../../docs/layout.md). Common cases:
+For each `managed: false` document, decide its home from the table below.
+[aikata's full layout](https://github.com/shigindo-inc/aikata/blob/main/docs/layout.md)
+covers the other cases.
 
 | The document is… | Recommended home |
 |---|---|
@@ -67,7 +66,7 @@ For each `managed: false` document, decide its home from
 Apply judgement, not pattern-matching alone:
 
 - If a document's correct home is **ambiguous**, leave it in place and ask —
-  do not move on a guess (ADR 0046 D5).
+  do not move on a guess.
 - A canonical document that is merely *named* like an aikata doc but is
   actually project-owned prose is not automatically a move; confirm intent.
 - Respect existing numbering: an ADR keeps its number; if the number
@@ -107,7 +106,7 @@ Hard rules:
   and surface the collision; do not clobber or merge.
 - **Never delete.** This skill only relocates.
 - **Never edit contents.** Do not rewrite the document, its frontmatter, or
-  its links in this pass (ADR 0046 D4).
+  its links in this pass.
 - Use `git mv` (not `mv`) so history follows the file and the change is a
   reviewable rename in the diff.
 
@@ -125,7 +124,7 @@ do not silently rewrite links here.
 
 ## When you are done
 
-- The intended `managed: false` documents are now under their `docs/layout.md`
+- The intended `managed: false` documents are now in their recommended
   homes and read as `managed: true` in a fresh `aikata map`.
 - Ambiguous documents were left in place and reported, not moved on a guess.
 - No document was overwritten, deleted, or content-edited.
@@ -134,7 +133,6 @@ do not silently rewrite links here.
 
 ## Reference
 
-- Target layout: [`docs/layout.md`](../../docs/layout.md).
-- The mutation boundary: ADR 0046.
+- Target layout: <https://github.com/shigindo-inc/aikata/blob/main/docs/layout.md>.
 - Raw CLI surface (`map`, `doctor`): `manage-docs` skill.
 - Repository: <https://github.com/shigindo-inc/aikata>

@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/shigindo-inc/aikata/internal/config"
@@ -79,9 +81,7 @@ func TestRecordInManifest_PreservesPreviousEntries(t *testing.T) {
 		Version: config.ManifestVersion,
 		Preset:  "standard",
 		Lang:    "en",
-		Files: []config.ManifestFile{
-			{Path: "AGENTS.md", SHA256: config.HashContent([]byte("agents body"))},
-		},
+		Files:   map[string]config.Rendering{"AGENTS.md": {Date: "2026-11-03", Text: "agents body"}},
 	}
 	if err := config.SaveManifest(tmp, initial); err != nil {
 		t.Fatalf("seed manifest: %v", err)
@@ -192,7 +192,7 @@ func TestRecordInManifest_Stack_RegistersGuide(t *testing.T) {
 // consistency fix that arrived alongside v0.6.3: when the stack guide
 // already exists on disk (typical for v0.4.x projects with hand-rolled
 // docs/stacks/<name>.md), `aikata add stack` must still record the
-// template hash in the manifest so the next sync classifies any
+// template in the manifest so the next sync classifies any
 // customisation as user-only-edit (matches singleFile / memory).
 func TestRecordInManifest_Stack_RegistersGuideEvenWhenPresent(t *testing.T) {
 	tmp := t.TempDir()
@@ -230,9 +230,8 @@ func TestRecordInManifest_Stack_RegistersGuideEvenWhenPresent(t *testing.T) {
 		t.Errorf("Add overwrote user-customised flutter.md:\nbefore=%q\nafter =%q", customBody, got)
 	}
 
-	// Manifest must contain the entry — and its hash must equal the
-	// **template's** hash (not the customised body's), because that's
-	// the ancestor sync compares against.
+	// Manifest must contain the template, not the customised body,
+	// because that is the ancestor sync compares against.
 	m, err := config.LoadManifest(tmp)
 	if err != nil {
 		t.Fatalf("LoadManifest: %v", err)
@@ -240,29 +239,18 @@ func TestRecordInManifest_Stack_RegistersGuideEvenWhenPresent(t *testing.T) {
 	if !manifestHasPath(m, "docs/stacks/flutter.md") {
 		t.Errorf("docs/stacks/flutter.md missing from manifest after `add stack` with pre-existing file; got %v", manifestPaths(m))
 	}
-	customHash := config.HashContent(customBody)
-	for _, f := range m.Files {
-		if f.Path == "docs/stacks/flutter.md" && f.SHA256 == customHash {
-			t.Errorf("manifest recorded the customised body's hash; expected the template's hash so next sync sees user-only-edit. got=%s", f.SHA256)
-		}
+	if m.Files["docs/stacks/flutter.md"].Text == string(customBody) {
+		t.Error("manifest recorded the customised body, want the template so that the next sync sees user-only-edit")
 	}
 }
 
 func manifestHasPath(m config.Manifest, path string) bool {
-	for _, f := range m.Files {
-		if f.Path == path {
-			return true
-		}
-	}
-	return false
+	_, ok := m.Files[path]
+	return ok
 }
 
 func manifestPaths(m config.Manifest) []string {
-	out := make([]string, len(m.Files))
-	for i, f := range m.Files {
-		out[i] = f.Path
-	}
-	return out
+	return slices.Sorted(maps.Keys(m.Files))
 }
 
 // TestRecordInManifest_ExistingEntry pins when an entry moves: only once
@@ -283,7 +271,7 @@ func TestRecordInManifest_ExistingEntry(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			seedAikataConfig(t, root, "demo", "en")
-			if err := RecordInManifest(root, map[string]string{path: before}); err != nil {
+			if err := RecordInManifest(root, fixedClock(), map[string]string{path: before}); err != nil {
 				t.Fatal(err)
 			}
 			if tc.onDisk != "" {
@@ -295,15 +283,15 @@ func TestRecordInManifest_ExistingEntry(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if err := RecordInManifest(root, map[string]string{path: after}); err != nil {
+			if err := RecordInManifest(root, fixedClock(), map[string]string{path: after}); err != nil {
 				t.Fatal(err)
 			}
 			m, err := config.LoadManifest(root)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(m.Files) != 1 || m.Files[0].SHA256 != config.HashContent([]byte(tc.want)) {
-				t.Errorf("manifest = %+v, want the hash of %q", m.Files, tc.want)
+			if len(m.Files) != 1 || m.Files[path].Text != tc.want {
+				t.Errorf("manifest = %+v, want %q", m.Files, tc.want)
 			}
 		})
 	}
