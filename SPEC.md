@@ -324,6 +324,9 @@ where each `tools` entry lists `files` (`path`, `bytes`,
 
 - Read `.aikata/aikata.yaml` and determine enabled AI tools.
 - For each enabled tool, emit its expected file(s).
+- Replace only files that aikata generated. If a target is any other file, or
+  a symbolic link is in its path, write nothing, name every such path, and
+  exit 2 ([ADR 0060](./docs/adr/0060-generate-replaces-only-its-own-files.md)).
 - Add generated artifact paths to `.gitignore` of the **target project** by
   default (see Do-No-Harm policy for the exception in aikata itself).
 
