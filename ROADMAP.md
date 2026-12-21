@@ -74,6 +74,7 @@ binding decisions are in [`docs/adr/`](./docs/adr/); shipped changes in
 | v0.16.0 | 2026-11-21 | `doctor` reports what needs action; doc map opt-in |
 | v0.17.0 | 2026-11-27 | ADR inventory and effective instruction context via `doctor --context` |
 | v0.18.0 | 2026-12-21 | `sync` without date-only conflicts; declared git workflow mode |
+| v0.18.1 | 2026-12-21 | Lines added inside the `.gitignore` block are kept |
 
 ---
 
