@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/shigindo-inc/aikata/internal/adr"
 )
 
 func TestAdrAdd_HappyPathWritesNNNNFile(t *testing.T) {
@@ -146,7 +148,30 @@ func TestAdrAdd_JaLangPicksJaTemplate(t *testing.T) {
 		t.Fatalf("Add: %v", err)
 	}
 	body, _ := os.ReadFile(filepath.Join(tmp, "docs", "adr", "0001-japanese-adr.md"))
-	if !strings.Contains(string(body), "ステータス") {
+	if !strings.Contains(string(body), "背景") {
 		t.Errorf("expected ja template to render Japanese headings; got:\n%s", string(body))
+	}
+}
+
+// doctor and the ADR inventory read the status line that `new adr` writes.
+func TestAdr_StatusLineIsReadable(t *testing.T) {
+	for _, lang := range []string{"en", "ja"} {
+		tmp := t.TempDir()
+		if err := Adr.Add(AddContext{
+			TargetDir:   tmp,
+			ProjectName: "demo",
+			Lang:        lang,
+			Args:        []string{"try", "it"},
+			Stdout:      &bytes.Buffer{},
+		}); err != nil {
+			t.Fatalf("%s: Add: %v", lang, err)
+		}
+		body, err := os.ReadFile(filepath.Join(tmp, "docs", "adr", "0001-try-it.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st, ok := adr.ParseStatus(body); !ok || st.Class != adr.ClassPending {
+			t.Errorf("%s: status = %+v, found = %v; want a pending decision", lang, st, ok)
+		}
 	}
 }
