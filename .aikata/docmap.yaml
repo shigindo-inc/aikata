@@ -83,6 +83,7 @@ docs:
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
         - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
+        - docs/adr/0059-list-every-claude-code-instruction-file.md
     - path: CONTRIBUTING.md
       title: Contributing to aikata
       summary: Thanks for considering a contribution. aikata is a small Go CLI plus a set of canonical markdown documents, so most contributions touch either the `internal/` Go packages or the document set under repo root and `docs/`.
@@ -191,6 +192,7 @@ docs:
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
         - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
+        - docs/adr/0059-list-every-claude-code-instruction-file.md
         - docs/decisions/open-questions.md
         - docs/japanese-users.ja.md
         - docs/layout.md
@@ -251,6 +253,7 @@ docs:
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
+        - docs/adr/0059-list-every-claude-code-instruction-file.md
         - docs/decisions/open-questions.md
     - path: docs/adoption.md
       title: Adopting aikata in an existing repository
@@ -674,6 +677,12 @@ docs:
     - path: docs/adr/0058-sync-options-change-the-project.md
       title: ADR 0058 — Sync options change the project
       summary: '- **Status**: Accepted (2026-12-22) - **Date**: 2026-12-22 - **Related**: ADR 0013, whose body stays immutable: this ADR supersedes its rule that the `sync` flags are transient, and the precedence of the manifest over `aikata.yaml` for the language; ADR 0048 (accepting conflicts), ADR 0024 (scope and stack), ADR 0028 (no new settings without evidence)'
+      status: draft
+      updated: "2026-12-22"
+      managed: true
+    - path: docs/adr/0059-list-every-claude-code-instruction-file.md
+      title: ADR 0059 — List every instruction file Claude Code loads
+      summary: '- **Status**: Accepted (2026-12-22) - **Date**: 2026-12-22 - **Related**: ADR 0051 (effective context check; this record extends its Claude Code rows), ADR 0002 (`AGENTS.md` is canonical)'
       status: draft
       updated: "2026-12-22"
       managed: true

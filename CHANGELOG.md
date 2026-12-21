@@ -23,6 +23,11 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
   than 30 days ago, or has more than 200 lines
   ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+- `aikata doctor --context` lists every file Claude Code loads at session
+  start: `.claude/CLAUDE.md`, the rules in `.claude/rules/`, and `AGENTS.md`
+  when Claude Code reads it directly. It warns when Claude Code ignores
+  `AGENTS.md`, for example because of a personal `CLAUDE.local.md`
+  ([ADR 0059](./docs/adr/0059-list-every-claude-code-instruction-file.md)).
 
 ### Changed
 
