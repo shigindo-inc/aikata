@@ -40,9 +40,10 @@ func newSyncCmd() *cobra.Command {
 		Use:   "sync",
 		Short: "Pull newer aikata template content into the current project",
 		Long: "Performs a 3-way diff-merge against `.aikata/manifest.yaml`\n" +
-			"and the latest aikata templates. User edits are preserved;\n" +
-			"upstream-only changes are auto-applied; true conflicts are\n" +
-			"written back with git-style markers for manual resolution.\n" +
+			"and the latest aikata templates, line by line. User edits are\n" +
+			"preserved and upstream changes to other lines are applied. Lines\n" +
+			"that both sides changed get git-style markers for manual\n" +
+			"resolution.\n" +
 			"After editing a conflicted file and removing the markers, run\n" +
 			"aikata sync --accept-conflict <path>, then run sync again.\n" +
 			"Acceptance updates only the named manifest entries.\n\n" +
@@ -56,7 +57,7 @@ func newSyncCmd() *cobra.Command {
 			"to try one without writing. The language and the stacks live in\n" +
 			"`.aikata/aikata.yaml`, so you can also edit them there and run\n" +
 			"sync. See ADR 0058.\n\n" +
-			"See docs/adr/0011-aikata-sync-design.md for the merge contract.",
+			"See ADR 0011 and ADR 0061 for the merge contract.",
 		Args: cobra.NoArgs,
 		PostRunE: func(cmd *cobra.Command, args []string) error {
 			if len(acceptConflicts) > 0 {

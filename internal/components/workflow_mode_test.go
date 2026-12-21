@@ -157,7 +157,7 @@ func TestWorkflow_GitMode_RerunLeavesUndeclaredProjectAlone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "docs", "workflows", "git.md"), []byte(guide[gitGuide]), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := RecordInManifest(root, guide); err != nil {
+	if err := RecordInManifest(root, fixedClock(), guide); err != nil {
 		t.Fatal(err)
 	}
 	files := []string{gitGuide, ".aikata/aikata.yaml", ".aikata/manifest.yaml"}

@@ -1,36 +1,978 @@
-version: 1
+version: 2
 preset: typescript
 lang: en
 files:
-    - path: .gitignore
-      sha256: 4accba7231ac889538bc4d233e12ee8914c0cc3c44605befb8f1c2c074b64117
-    - path: AGENTS.md
-      sha256: 2b9b446826242c667408dd3ca07f9234cd9bc5590d47e3d6fb6ac67696e09cd5
-    - path: ARCHITECTURE.md
-      sha256: 7263144eb9b8c1d20129f70dc2456d4a36f7808b948094a6a3895f4b71c908e6
-    - path: GLOSSARY.md
-      sha256: dc1155deab759e5230a708e1dcef8a04cb5479494dca4e180599e7110bdbfb1a
-    - path: README.md
-      sha256: 15822ebf7901a96bae6b597eb6880a6ba3be9db953fc6224564b2ce4fd59779f
-    - path: ROADMAP.md
-      sha256: b7273f42d86cc3f07bb1fb34af2d498526308c3306038f7fad1507e52b55b035
-    - path: SPEC.md
-      sha256: fb2ec41c92fa43533c7c22b3938e0e43c7d1bb5fb275e1ffda5e88126920bee9
-    - path: docs/adr/0001-record-architecture-decisions.md
-      sha256: d01d6255ec1d111509708059ca525cea28ac80fac9b2a9be0547d753dba8ce42
-    - path: docs/memory/README.md
-      sha256: 47d9c9a29023d18ac8f2189cfb0bd52ec00394f252a3aaa1fa3342a4e655df86
-    - path: docs/memory/feedback.md
-      sha256: c2f77db40cd5f6e9fd64e119746f43f4caabcbc58280bf1e2fd1cf2d4e97f2f6
-    - path: docs/memory/project.md
-      sha256: e496e16fba8943a36e09f8d89e6f546d2c5e3ffcb5c45450c240215cd0058e13
-    - path: docs/memory/reference.md
-      sha256: f9d8fa52e011fa210026f11e2db2cbc43f42e2aaf4c8d5ebb7e4c1f12844606d
-    - path: docs/memory/user.md
-      sha256: 8fb713600b76a8ed50abeca87118c37e9f29ad7d802056d5bf1be27bf4e6d55a
-    - path: docs/stacks/typescript.md
-      sha256: 7e9e0d20d8d5454f807e1201af1b4a0ca049c61473446c9e5563ca4ccc8d9b4e
-    - path: docs/tasks/current.md
-      sha256: 1ad3f141e628330d9c34b24883925bda7e95abe998e250d361a1e452747c99d7
-    - path: docs/troubleshooting.md
-      sha256: 56fecd72d68f4984a1810c995b08543af4f9e906ed89e2898ec1687cf1cf47e2
+    .gitignore:
+        date: "2026-05-21"
+        text: |
+            # --- Secrets ---
+            .env
+            .env.local
+
+            # --- aikata working files ---
+            # Proposals from `aikata init` against existing directories (transient).
+            /.aikata-proposed/
+
+            # --- AI tool-generated artifacts ---
+            # Regenerable from canonical AGENTS.md via `aikata generate`. To commit
+            # one of them, add a line such as `!CLAUDE.md` below this block.
+            CLAUDE.md
+            .cursor/rules/
+            .github/copilot-instructions.md
+            GEMINI.md
+            .windsurfrules
+    AGENTS.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: agent
+            ---
+
+            # Agent Instructions for samplekata
+
+            ## 1. Project overview
+
+            See [SPEC.md](./SPEC.md) for the what and why. Technical structure lives
+            in [ARCHITECTURE.md](./ARCHITECTURE.md). Domain vocabulary is pinned in
+            [GLOSSARY.md](./GLOSSARY.md).
+
+            ## 2. Before you start
+
+            Read in this order (markdown auto-numbers; the `1.` prefix is intentional):
+
+            1. [README.md](./README.md) — overview
+            1. **This file (AGENTS.md)** — operating rules
+            1. [SPEC.md](./SPEC.md) — requirements
+            1. [ARCHITECTURE.md](./ARCHITECTURE.md) — technical structure
+            1. [GLOSSARY.md](./GLOSSARY.md) — terminology
+            1. [`docs/stacks/typescript.md`](./docs/stacks/typescript.md) — stack-specific rules
+            1. [`docs/memory/`](./docs/memory/) — long-term context (user
+               preferences, project notes, references); read at least
+               [`feedback.md`](./docs/memory/feedback.md) before non-trivial work
+            1. [`docs/tasks/current.md`](./docs/tasks/current.md) — short-term working state
+
+            ## 3. Navigation matrix
+
+            | Task type | Files to read first |
+            |---|---|
+            | Implement a new module / endpoint | `SPEC.md`, `docs/stacks/typescript.md` |
+            | Modify the public API surface | `SPEC.md`, `ARCHITECTURE.md`, related tests |
+            | Fix a bug | `docs/tasks/current.md`, related tests |
+            | Record a design decision | new file under `docs/adr/`, follow [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) |
+            | Update terminology | `GLOSSARY.md`, then grep for outdated forms |
+            | Recall user / project context | `docs/memory/{user,feedback,project,reference}.md` |
+            | Diagnose a hairy problem | `docs/troubleshooting.md` first |
+
+            ## 4. Hard rules
+
+            - **Never commit secrets.** Reference patterns in `.env.example`.
+            - **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when work
+              starts and finishes. One person or agent owns the file: you, if you work
+              alone. Others send their updates to the owner.
+            - **Add tests** for new code: tests mirror `src/` one-to-one. Run the
+              test suite (`vitest` / `jest` — captured in
+              `docs/stacks/typescript.md`) before declaring work complete.
+            - **Type-check passes** before commit (`tsc --noEmit` or equivalent).
+              Zero errors is the bar.
+            - **Lint passes with zero warnings** (`eslint .` or equivalent).
+            - **No `any`** without an inline comment justifying the escape hatch.
+              Prefer `unknown` and narrow.
+            - **Use [Conventional Commits](https://www.conventionalcommits.org/)** —
+              types: feat, fix, docs, style, refactor, test, chore, perf, ci, build.
+            - **No AI signatures in commits** — describe the change, not the tooling.
+            - **Record design decisions as ADRs** under [`docs/adr/`](./docs/adr/) —
+              follow the format defined in
+              [ADR 0001](./docs/adr/0001-record-architecture-decisions.md).
+            - **Update [GLOSSARY.md](./GLOSSARY.md)** when introducing new domain
+              terms.
+
+            ## 5. Context slots
+
+            Keep these slots separate:
+
+            | Slot | Lifetime | Use for |
+            |---|---|---|
+            | `AGENTS.md` | Long, invariant | Rules that must always hold |
+            | `docs/memory/` | Long, mutable | Durable facts, preferences, and references |
+            | `docs/tasks/current.md` | Short, rewriteable | Current in-flight work state |
+            | `docs/adr/` | Permanent | Design decisions and their rationale |
+
+            Do not use `docs/tasks/current.md` as a backlog or task archive. Move
+            durable information out of it before handoff.
+
+            An `Accepted` ADR records a decision. It does not show that the code follows
+            it yet. If the two differ, look for a later ADR and for open work. If neither
+            explains the difference, ask the maintainer before you change the code or
+            write a new ADR.
+
+            ## 6. When stuck
+
+            In order of preference:
+
+            1. Check [`docs/troubleshooting.md`](./docs/troubleshooting.md) — the
+               problem may already be documented.
+            2. Check [`docs/adr/`](./docs/adr/) for past architectural decisions on
+               the topic.
+            3. Check [`docs/stacks/typescript.md`](./docs/stacks/typescript.md) for
+               stack-specific guidance.
+            4. Ask the maintainer, and write the question down where they will see
+               it, rather than silently guessing on an architecturally relevant point.
+    ARCHITECTURE.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ARCHITECTURE — How
+
+            > This document explains **how** samplekata is built. For the
+            > **what / why**, read [SPEC.md](./SPEC.md). Individual decisions live
+            > under [`docs/adr/`](./docs/adr/). For TypeScript-specific conventions
+            > (tsconfig strictness, lint rules, test runner choice, ESM / CJS
+            > stance), read [`docs/stacks/typescript.md`](./docs/stacks/typescript.md).
+
+            ---
+
+            ## 1. Implementation language & runtime
+
+            - **TypeScript** 5.x compiled with `tsc` (and / or a bundler — captured
+              in an ADR if non-trivial).
+            - Target runtime: _TODO — Node.js LTS | Bun | Deno | browser._
+              Minimum runtime version pinned in `package.json` `engines`.
+            - Module format: _TODO — ESM | CJS._ Captured in
+              `docs/stacks/typescript.md`.
+
+            ## 2. Repository layout
+
+            ```
+            samplekata/
+            ├── README.md
+            ├── AGENTS.md
+            ├── SPEC.md
+            ├── ARCHITECTURE.md
+            ├── GLOSSARY.md
+            ├── .gitignore
+            ├── .aikata/
+            │   └── aikata.yaml
+            ├── docs/
+            │   ├── adr/
+            │   │   └── 0001-record-architecture-decisions.md
+            │   ├── stacks/
+            │   │   └── typescript.md
+            │   ├── tasks/
+            │   │   └── current.md
+            │   └── troubleshooting.md
+            ├── src/
+            │   └── index.ts             # entry point
+            ├── test/                    # mirrors src/
+            ├── package.json
+            ├── tsconfig.json
+            └── (optional) eslint.config.* | .eslintrc.*
+            ```
+
+            _TODO: extend with the source-code tree once it exists._
+
+            ## 3. Major components
+
+            _TODO: list the major folders under `src/` (one per domain or layer)
+            and describe each in a short paragraph._
+
+            ## 4. Data flow
+
+            _TODO: describe how data moves through the system. State / cache /
+            event-bus choices belong in an ADR._
+
+            ## 5. Dependencies
+
+            _TODO: list npm dependencies with a one-line justification each.
+            Distinguish runtime from devDependencies. Avoid micro-dependencies
+            that wrap one stdlib function._
+
+            ## 6. Error handling & logging
+
+            _TODO: describe the error-wrapping convention (custom Error subclasses
+            / Result type / etc.), exit codes for CLI surfaces, log levels, and
+            the logger of record._
+
+            ## 7. Testing strategy
+
+            - **Unit tests** under `test/`, mirroring `src/` one-to-one.
+            - **Integration tests** for I/O-touching code.
+            - CI runs `tsc --noEmit`, `eslint .`, then the test command (`vitest`
+              or `jest`) captured in `docs/stacks/typescript.md`.
+
+            ## 8. Distribution & releases
+
+            _TODO: describe how artifacts are packaged and delivered
+            (npm publish / Docker image / serverless deploy / etc.)._
+    GLOSSARY.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Glossary
+
+            Terminology used across samplekata documentation and source code.
+            Entries marked **(domain)** are project-specific concepts; the rest are
+            industry-standard terms whose interpretation is fixed here to reduce
+            ambiguity for both humans and LLMs.
+
+            > **Why this file matters**: pinning vocabulary in one place reduces
+            > translation drift in LLM output and helps reviewers spot terminology
+            > mismatches.
+
+            ---
+
+            ## A
+
+            ### ADR — Architecture Decision Record
+
+            A short markdown document that captures a single architectural decision,
+            its context, and its consequences. Stored under `docs/adr/` with the
+            file name pattern `NNNN-title.md`. Format follows
+            [`docs/adr/0001-record-architecture-decisions.md`](./docs/adr/0001-record-architecture-decisions.md).
+
+            ### agent
+
+            An LLM-driven coding assistant (Claude Code, Cursor, Codex, Gemini CLI,
+            Copilot, Windsurf, …) that reads this project's documentation and
+            produces or edits code.
+
+            ---
+
+            ## C
+
+            ### canonical source
+
+            The **single source of truth** for a piece of information. When a
+            generated artifact diverges from its canonical source, the canonical
+            source wins.
+
+            ### Conventional Commits
+
+            Commit message convention (`<type>(<scope>): <subject>`). Mandatory in
+            this project; see [AGENTS.md](./AGENTS.md).
+
+            ---
+
+            ## E
+
+            ### ESM — ECMAScript Modules
+
+            The standard module system for JavaScript / TypeScript
+            (`import` / `export`). The project's choice between ESM and CJS is
+            pinned in [`docs/stacks/typescript.md`](./docs/stacks/typescript.md).
+
+            ---
+
+            ## F
+
+            ### frontmatter
+
+            The YAML block at the top of a markdown file delimited by `---`. This
+            project uses frontmatter for cross-document metadata: `project`,
+            `status`, `version`, `updated`, `audience`.
+
+            ---
+
+            ## S
+
+            ### strict mode (TypeScript)
+
+            The `tsconfig.json` configuration that enables every strict-family flag
+            (`strictNullChecks`, `noImplicitAny`, etc.). This project ships with
+            strict mode on. Disabling any strict-family flag requires an ADR.
+
+            ---
+
+            ## T
+
+            ### type narrowing
+
+            Refining a broader type to a more specific one in a code branch
+            (via `typeof`, `instanceof`, discriminant tags, or user-defined type
+            guards). Preferred over `as` casts and `!` non-null assertions.
+
+            ---
+
+            ## (your terms)
+
+            _TODO: replace this placeholder with the domain terms that matter to
+            samplekata._
+    README.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # samplekata
+
+            > One-line description of samplekata (a TypeScript project) goes here.
+
+            This project was scaffolded with
+            [aikata](https://github.com/shigindo-inc/aikata) — the `typescript` preset.
+
+            ## Read first
+
+            | Read for… | Document |
+            |---|---|
+            | What & Why | [SPEC.md](./SPEC.md) |
+            | How (technical) | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+            | Terminology | [GLOSSARY.md](./GLOSSARY.md) |
+            | Agent rules | [AGENTS.md](./AGENTS.md) |
+            | Stack-specific rules | [docs/stacks/typescript.md](./docs/stacks/typescript.md) |
+
+            ### Decisions & design
+
+            - [`docs/adr/`](./docs/adr/) — Architecture Decision Records.
+
+            ### Operational notes (frequently changed)
+
+            - [`docs/tasks/current.md`](./docs/tasks/current.md) — current in-flight work.
+            - [`docs/troubleshooting.md`](./docs/troubleshooting.md) — known pitfalls.
+
+            ## Quickstart
+
+            ```bash
+            # Replace the placeholder commands with the package manager of choice.
+            npm install          # or: pnpm install / yarn / bun install
+            npm run lint
+            npm test
+            npm run build
+            ```
+
+            ## Configuration
+
+            aikata stores its own settings under [`.aikata/aikata.yaml`](./.aikata/aikata.yaml).
+            Environment variables expected by samplekata are documented in
+            `.env.example`.
+
+            ## License
+
+            (unspecified — add a `LICENSE` file before publishing)
+    ROADMAP.md:
+        date: "2026-05-21"
+        text: "---\nproject: samplekata\nstatus: draft\nversion: 0.0.1\nupdated: 2026-05-21\naudience: [human, agent]\n---\n\n# ROADMAP — samplekata\n\n> This document outlines **where samplekata is going** in rough\n> order. For **what & why**, read [SPEC.md](./SPEC.md). For **how**,\n> read [ARCHITECTURE.md](./ARCHITECTURE.md).\n>\n> Update this file whenever priorities shift. Agents read it to\n> understand current focus and upcoming work.\n\n---\n\n## How to read this file\n\n- **Milestones** group related work that ships together. They are not\n  promises — order changes as we learn.\n- **Status icons**: `✅` shipped, `\U0001F7E1` in progress, `⬜` planned,\n  `❄️` deferred.\n- Items inside a milestone are roughly ordered by priority.\n\n---\n\n## v0.1 — Foundations\n\n⬜ _TODO: describe the minimum-viable end-to-end behaviour._\n\n- ⬜ TODO: first feature\n- ⬜ TODO: second feature\n\n## v0.2 — _TODO: next milestone name_\n\n⬜ _TODO: what does this milestone unlock?_\n\n- ⬜ TODO\n\n## v1.0 — Stable surface\n\n⬜ _TODO: what does \"stable\" mean for samplekata?_\n\n- ⬜ TODO: public API freeze\n- ⬜ TODO: documented upgrade path\n\n---\n\n## Out of scope\n\n_TODO: list adjacent ideas that are explicitly **not** planned. This\nhelps reviewers and agents avoid suggesting them._\n\n- _TODO_\n\n---\n\n## Updating this file\n\n- Move done items to a `## Shipped` section or annotate them with `✅`\n  and the release tag.\n- When a milestone changes shape, prefer renaming over deletion so\n  history stays readable.\n- Run `aikata sync` periodically to pick up template improvements.\n"
+    SPEC.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # SPEC — samplekata
+
+            > This document describes **what** samplekata does and **why**.
+            > For the **how**, read [ARCHITECTURE.md](./ARCHITECTURE.md). For
+            > terminology, read [GLOSSARY.md](./GLOSSARY.md). For TypeScript-specific
+            > conventions, read [docs/stacks/typescript.md](./docs/stacks/typescript.md).
+
+            ---
+
+            ## 1. Purpose
+
+            ### 1.1 One-line statement
+
+            > samplekata is _TODO: replace this with the one-line product
+            > statement._
+
+            ### 1.2 Problem statement
+
+            _TODO: describe the problem this project solves. Two or three short
+            paragraphs are plenty._
+
+            ### 1.3 Solution
+
+            _TODO: describe how samplekata addresses the problem at a high
+            level. Implementation detail belongs in `ARCHITECTURE.md`._
+
+            ---
+
+            ## 2. Goals & Non-Goals
+
+            ### 2.1 Goals (In Scope)
+
+            - _TODO: list the main outcomes this project must achieve._
+
+            ### 2.2 Non-Goals (Out of Scope)
+
+            - _TODO: list explicit non-goals to prevent scope creep._
+
+            ### 2.3 Users
+
+            | Tier | Persona | Need |
+            |---|---|---|
+            | Primary | _TODO_ | _TODO_ |
+            | Secondary | _TODO_ | _TODO_ |
+
+            ### 2.4 Runtime target
+
+            - _TODO: name the target runtime(s) and minimum versions (Node.js LTS /
+              Bun / Deno / browser). Module format (ESM / CJS) is captured in
+              `docs/stacks/typescript.md`._
+
+            ---
+
+            ## 3. Functional Requirements
+
+            _TODO: list the externally-observable behaviors samplekata must
+            support. One subsection per major surface (CLI command, HTTP route,
+            exported function, UI screen, etc.)._
+
+            ---
+
+            ## 4. Non-Functional Requirements
+
+            - **Reliability**: _TODO_
+            - **Performance**: _TODO_
+            - **Portability**: _TODO (which runtimes — see §2.4)_
+            - **Compatibility**: _TODO (minimum TypeScript / Node versions; semver
+              guarantees on the public API)_
+
+            ---
+
+            ## 5. Open Questions
+
+            Decisions that are not yet made. Move resolved items into
+            [`docs/adr/`](./docs/adr/).
+
+            - _TODO_
+    docs/adr/0001-record-architecture-decisions.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ADR 0001 — Record Architecture Decisions
+
+            - **Status**: Accepted
+            - **Date**: 2026-05-21
+            - **Deciders**: samplekata maintainers
+
+            ## Context
+
+            We want a low-friction way to capture architecturally relevant decisions
+            so that:
+
+            - Future contributors (human or LLM) understand **why** a choice was
+              made, not just **what** the current state is.
+            - Decisions can be superseded without losing their history.
+
+            A heavy decision-log process would discourage adoption. Free-form notes
+            under `docs/` would discourage discovery.
+
+            ## Decision
+
+            Adopt **Architecture Decision Records (ADR)** in a simplified
+            Nygard / MADR-inspired format:
+
+            - One ADR per architecturally relevant decision.
+            - Stored at `docs/adr/NNNN-kebab-title.md` with monotonically
+              increasing `NNNN`.
+            - Required frontmatter keys: `project`, `status`, `version`, `updated`,
+              `audience`.
+            - Required body sections, in order: **Context**, **Decision**,
+              **Consequences**. Optional: **Alternatives Considered**.
+            - Allowed `Status` values: `Proposed`, `Accepted`, `Deprecated`,
+              `Superseded by ADR-NNNN`.
+            - Once an ADR is `Accepted`, **the body is not edited**. Changes are
+              made by a new ADR that supersedes it.
+
+            ## Consequences
+
+            **Positive**:
+
+            - New decisions cost about 10 minutes to record.
+            - Grep-friendly: `Status: Accepted` lists current decisions.
+            - Superseded decisions remain auditable.
+
+            **Negative**:
+
+            - Numbering creates merge conflicts on concurrent PRs. Mitigation: the
+              PR author rebumps the number on rebase.
+            - The folder grows monotonically. Accepted trade-off for full history.
+
+            ## Alternatives Considered
+
+            - **Single `decisions.md` log** — encourages monolithic growth, makes
+              per-decision metadata hard.
+            - **Wiki / external system** — violates the "documents live with the
+              code" principle.
+    docs/memory/README.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # `docs/memory/` — Long-term Agent Memory
+
+            This directory holds **long-term memory** for agents collaborating on
+            samplekata. It is the third class of agent-facing artifact,
+            distinct from rules and short-term working state.
+
+            | Artifact | Lifetime | Author | Purpose |
+            |---|---|---|---|
+            | [`AGENTS.md`](../../AGENTS.md) | Long, invariant | Human (canonical) | **Rules** — what must always be true |
+            | `docs/memory/*` | Long, mutable | Agent + Human | **Memory** — what we have learned |
+            | [`docs/tasks/current.md`](../tasks/current.md) | Short | Agent (frequent) | **Working state** — current in-flight work state |
+
+            ---
+
+            ## Files in this directory
+
+            | File | Holds |
+            |---|---|
+            | [`user.md`](./user.md) | Profile / role / knowledge / preferences of the **user** |
+            | [`feedback.md`](./feedback.md) | Continuing **instructions** from the user (corrections and validated approaches) |
+            | [`project.md`](./project.md) | **Ongoing context** of the project not derivable from code or git log |
+            | [`reference.md`](./reference.md) | Pointers to **external systems** (URLs, dashboards, channels) |
+
+            These four types align with the convention used by Claude Code
+            auto-memory and the superpowers plugin. Do not invent new types.
+
+            ---
+
+            ## Write rules
+
+            1. **Frontmatter is mandatory.** Every memory file must have the
+               standard frontmatter plus `memory_type: user|feedback|project|reference`
+               matching the filename.
+
+            2. **Append, do not rewrite.** New entries go at the bottom of the
+               relevant file as a top-level bullet. Do not reorder or reflow
+               existing entries.
+
+            3. **Date every entry.** Begin each entry with `[YYYY-MM-DD]` so the
+               age is grep-friendly.
+
+            4. **Supersede in place.** When an entry is no longer accurate, do not
+               delete it. Append `**(superseded YYYY-MM-DD: <reason>)**` at the
+               end of the line. Keeps history auditable.
+
+            5. **One claim per bullet.** Compound entries split poorly when
+               superseded.
+
+            6. **Cross-link liberally.** If a memory item depends on an ADR or a
+               rule in `AGENTS.md`, link to it inline.
+
+            ---
+
+            ## Boundary with `AGENTS.md`
+
+            When in doubt, ask:
+
+            > "Must this always be true regardless of context?"
+
+            - **Yes** → it belongs in `AGENTS.md` as a Hard Rule.
+            - **No, but it is a strong preference of the user** → `feedback.md`.
+            - **It describes who the user is** → `user.md`.
+            - **It is a one-off, in-flight work state** → `docs/tasks/current.md`.
+
+            If `AGENTS.md` and a memory entry conflict, **`AGENTS.md` wins**.
+            Memory is preference; rules are invariants.
+
+            ---
+
+            ## What this is **not**
+
+            - **Not a chat log.** Do not paste session transcripts. Distill.
+            - **Not a TODO list or task archive.** Use `docs/tasks/current.md` only
+              for short-lived in-flight work state.
+            - **Not a substitute for ADRs.** Architectural decisions go to
+              `docs/adr/`. Memory captures preferences, not decisions.
+    docs/memory/feedback.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            memory_type: feedback
+            ---
+
+            # Memory — `feedback`
+
+            Continuing instructions from the user: corrections delivered in past
+            sessions and approaches the user has explicitly validated. See
+            [`README.md`](./README.md). **When this file and
+            [`../../AGENTS.md`](../../AGENTS.md) conflict, AGENTS.md wins.**
+
+            ---
+
+            ## Commit / PR hygiene
+
+            - _TODO: e.g. "Conventional Commits required", "no AI signatures",
+              "squash-merge only"._
+
+            ## Code style
+
+            - _TODO: language-specific preferences validated in past sessions._
+
+            ## Process
+
+            - _TODO: e.g. "PR description format", "tests required for new
+              packages", "lint warning = block"._
+
+            ## Scope discipline
+
+            - _TODO: validated patterns for keeping changes small / large._
+    docs/memory/project.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            memory_type: project
+            ---
+
+            # Memory — `project`
+
+            Ongoing context of samplekata that is **not** derivable from
+            code or git log alone — decisions about scope, priorities, deadlines,
+            stakeholders, and current "north stars." See
+            [`README.md`](./README.md).
+
+            ---
+
+            ## Current phase
+
+            - _TODO: one sentence on what is currently in flight._
+
+            ## Architectural anchors
+
+            - _TODO: decisions that are stable but not codified as ADRs yet._
+
+            ## Active deferrals
+
+            - _TODO: items consciously postponed with the trigger to revisit
+              (e.g. "Postgres → MySQL migration deferred until v0.3 unless team
+              size > 5")._
+
+            ## Stakeholder reality
+
+            - _TODO: team size, review cadence, external blockers._
+    docs/memory/reference.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            memory_type: reference
+            ---
+
+            # Memory — `reference`
+
+            Pointers to external systems and authoritative references relevant
+            to samplekata. Bookmarks here are one click away when an agent
+            needs to resolve a question. See [`README.md`](./README.md).
+
+            ---
+
+            ## Repository
+
+            - _TODO: canonical repo URL, issue tracker, PR template location._
+
+            ## Internal canonical entry points
+
+            - [`../../README.md`](../../README.md) — human entry point.
+            - [`../../AGENTS.md`](../../AGENTS.md) — agent rules (canonical).
+            - [`../../SPEC.md`](../../SPEC.md) — what / why.
+            - [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md) — how.
+
+            ## External specs and prior art
+
+            - _TODO: standards, RFCs, peer projects worth referencing._
+
+            ## Dashboards and tooling
+
+            - _TODO: monitoring dashboards, CI URLs, deployment consoles._
+    docs/memory/user.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            memory_type: user
+            ---
+
+            # Memory — `user`
+
+            Profile, role, knowledge, and persistent preferences of the user. See
+            [`README.md`](./README.md) for write rules.
+
+            ---
+
+            ## Identity
+
+            - _TODO: who is the primary user / maintainer of samplekata?
+              Name, handle, organization._
+
+            ## Background
+
+            - _TODO: relevant technical background that shapes how to communicate
+              (e.g. "10 years of Go", "first-time Rust user", "DBA, not frontend")._
+
+            ## Language
+
+            - _TODO: communication language(s) the user prefers for back-and-forth._
+
+            ## Preferences
+
+            - _TODO: decision style ("prefers explicit early choices"),
+              communication style ("short bullet replies"), tooling preferences._
+    docs/stacks/typescript.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # TypeScript — Stack-Specific Rules
+
+            > Conventions and rules that apply specifically because
+            > samplekata is a TypeScript project. These are *additive* to the
+            > invariants in [AGENTS.md](../../AGENTS.md); when they conflict,
+            > AGENTS.md wins.
+
+            ---
+
+            ## 1. tsconfig
+
+            - `strict: true` (and the full strict family stays on). Disabling any
+              strict-family flag requires an ADR.
+            - `target` and `module` chosen to match the runtime (see §2 / §3).
+            - _Recommended, tune per project: `noUncheckedIndexedAccess` and
+              `exactOptionalPropertyTypes` for stricter indexing / optionality;
+              `incremental: true` with a gitignored `.tsbuildinfo` for fast
+              rebuilds._
+
+            ## 2. Module format (ESM vs CJS)
+
+            - _TODO: pin the choice here and link the ADR that recorded it._
+            - File extensions:
+              - ESM: explicit `.js` / `.ts` extensions in import specifiers when
+                `moduleResolution: nodenext`.
+              - CJS: no extension is fine; do not mix.
+            - Do not ship both flavors from one package without an ADR justifying
+              the dual-publish.
+
+            ## 3. Runtime target
+
+            - _TODO: pin Node.js LTS / Bun / Deno / browser._
+            - `package.json` `engines` enforces the minimum.
+
+            ## 4. Package manager
+
+            - _TODO: pin npm / pnpm / yarn / bun. Commit the lockfile. CI runs
+              `<pm> ci` (or equivalent reproducible install)._
+            - Do not mix package managers in one project.
+
+            ## 5. Lint
+
+            - ESLint with `@typescript-eslint` recommended-type-checked config at
+              minimum. Project-specific tightenings go in `eslint.config.*` with a
+              one-line justification comment.
+            - `eslint .` must report **zero warnings** before commit. CI enforces
+              this.
+            - Use `prettier` (or `dprint`) for formatting; do not hand-tune
+              whitespace.
+
+            ## 6. Type discipline
+
+            - **No `any`** without an inline comment justifying the escape hatch.
+              Prefer `unknown` and narrow.
+            - **Avoid `as` casts.** Prefer user-defined type guards or
+              `satisfies`.
+            - **Avoid `!` (non-null assertion)** unless the call site cannot be
+              refactored to narrow. Each use needs a comment.
+            - Use `import type` for type-only imports so the emit stays tree-shake
+              friendly.
+
+            ## 7. Test runner
+
+            - _TODO: pin **vitest** or **jest** and link the ADR. Mixing runners is
+              not allowed without an ADR._
+            - Tests under `test/` mirror `src/` one-to-one.
+            - Run the test command before declaring work complete.
+
+            ## 8. Errors
+
+            - Subclass `Error` for new error categories (not plain strings or
+              object literals); document which errors a public surface can throw.
+            - Use `cause` (ES2022) to chain errors instead of dropping the
+              original stack.
+
+            ## 9. Async
+
+            - `Promise` is the unit of asynchrony. Prefer `async`/`await` over
+              raw `.then` chains.
+            - Do not float promises in non-test code — either `await` them or
+              intentionally fire-and-forget with a comment.
+            - Reject early; do not swallow errors with empty `catch` blocks.
+
+            ## 10. Project layout — where things live
+
+            Declaring a home for shared values up front prevents a common
+            AI-collaboration drift: string and numeric literals duplicate across
+            modules because no single source of truth was agreed. Recommended homes
+            (adjust to the project, but pick one and keep it consistent):
+
+            - `src/constants/` — shared constants (keys, routes, limits, feature
+              flags). A literal used in more than one place goes here, not inline.
+            - `src/config/` — runtime configuration and environment wiring (read
+              once, typed, validated at the boundary).
+            - For a frontend project: a single design-token / theme location (for
+              example `src/theme/`) for colours, spacing, and typography, so UI
+              values are not hard-coded per component.
+
+            aikata does not generate these files. The convention is shared as a
+            document so a human and an AI agent place new code in the same spot; the
+            agent creates the directory or file on demand when the project first
+            needs it, following this section.
+
+            _TODO: pin the layout for this project's shape (backend service vs
+            frontend app vs library) and record it in an ADR if it diverges. Link
+            the design-token source of truth if a package owns it._
+
+            ## 11. When to revise this file
+
+            - A new dependency that significantly changes how state, IO, or build
+              works → add a section.
+            - A team-wide preference that does not fit a single ADR → add it here.
+            - A rule that turned out to be wrong → remove it and explain in the
+              commit message.
+    docs/tasks/current.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Current Work — samplekata
+
+            > This file is the agent's **short-term working state** for the current
+            > in-flight work. Rewrite it freely as work progresses.
+            >
+            > This directory is **not** a task archive, backlog, or project-management
+            > database. Keep only the state needed to resume the current work. Move
+            > durable facts or preferences to `docs/memory/`, design decisions to
+            > `docs/adr/`, requirements to `SPEC.md`, and invariant rules to
+            > [AGENTS.md](../../AGENTS.md). Long-term context that should survive across
+            > sessions belongs in `docs/memory/`.
+
+            ---
+
+            ## Status
+
+            _TODO: one sentence on what is currently in flight._
+
+            ## Next
+
+            - [ ] _TODO: the immediate next action._
+            - [ ] _TODO: a follow-up if the next one succeeds._
+
+            ## Notes
+
+            _Use this section for context the agent or human wants to leave for
+            the next session: blockers, decisions postponed, questions to ask._
+    docs/troubleshooting.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Troubleshooting — samplekata
+
+            > Known pitfalls and their resolutions. The goal is that any
+            > contributor — human or LLM — can search this file before re-deriving
+            > a fix from scratch. Append entries as you encounter and resolve real
+            > problems; do not invent hypothetical ones.
+
+            ---
+
+            ## Format
+
+            Each entry uses the following structure:
+
+            ### _A short symptom phrase_
+
+            **Symptom**
+
+            > What the error looks like (copy a real message when possible).
+
+            **Cause**
+
+            > The actual underlying reason, not a workaround description.
+
+            **Fix**
+
+            > Exact steps. Prefer commands over prose.
+
+            **Updated**: YYYY-MM-DD
+
+            ---
+
+            ## Entries
+
+            _No entries yet. Add the first one when you debug something
+            non-obvious. Common TypeScript starters: ESM/CJS interop, lockfile
+            mismatch across package managers, tsconfig paths in tests,
+            type-only imports being erased unexpectedly._

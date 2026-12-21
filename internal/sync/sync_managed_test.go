@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/managed"
 )
 
@@ -71,7 +70,7 @@ func TestRun_ManagedAppend_RefreshesBlockPreservingUserLines(t *testing.T) {
 	if err := os.WriteFile(gitignorePath, []byte(stale), 0o644); err != nil {
 		t.Fatalf("write stale .gitignore: %v", err)
 	}
-	recordHash(t, root, ".gitignore", config.HashContent([]byte("OUTDATED-AIKATA-BLOCK\n")))
+	setRecorded(t, root, ".gitignore", "OUTDATED-AIKATA-BLOCK\n")
 
 	result, err := Run(Options{Root: root, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}})
 	if err != nil {
@@ -105,22 +104,6 @@ func TestRun_ManagedAppend_RefreshesBlockPreservingUserLines(t *testing.T) {
 	// Never conflict markers for a managed-append path.
 	if strings.Contains(out, "<<<<<<<") || strings.Contains(out, ">>>>>>>") {
 		t.Errorf(".gitignore must not carry conflict markers:\n%s", out)
-	}
-}
-
-func recordHash(t *testing.T, root, path, hash string) {
-	t.Helper()
-	m, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for i := range m.Files {
-		if m.Files[i].Path == path {
-			m.Files[i].SHA256 = hash
-		}
-	}
-	if err := config.SaveManifest(root, m); err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -202,26 +185,9 @@ func TestRun_ManagedAppend_MigratesPristineLegacyFile(t *testing.T) {
 		t.Fatalf("test setup wrong: legacy body should be markerless:\n%s", rawBody)
 	}
 
-	// Point the manifest's `.gitignore` ancestor hash at the raw body so
+	// Point the manifest's `.gitignore` ancestor at the raw body so
 	// the file reads as pristine legacy output, not user content.
-	manifest, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	rawHash := config.HashContent([]byte(rawBody))
-	var pointed bool
-	for i, f := range manifest.Files {
-		if f.Path == ".gitignore" {
-			manifest.Files[i].SHA256 = rawHash
-			pointed = true
-		}
-	}
-	if !pointed {
-		t.Fatalf(".gitignore missing from manifest; cannot simulate legacy state")
-	}
-	if err := config.SaveManifest(root, manifest); err != nil {
-		t.Fatalf("save manifest: %v", err)
-	}
+	setRecorded(t, root, ".gitignore", rawBody)
 
 	result, err := Run(Options{Root: root, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}})
 	if err != nil {
@@ -269,20 +235,9 @@ func TestRun_ManagedAppend_EditedLegacyFileAppendsBlock(t *testing.T) {
 	if err := os.WriteFile(gitignorePath, []byte(legacy), 0o644); err != nil {
 		t.Fatalf("write edited legacy .gitignore: %v", err)
 	}
-	// Point the ancestor hash at something the current file does NOT
+	// Point the ancestor at something the current file does NOT
 	// match, so it reads as diverged user content (not pristine).
-	manifest, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatalf("load manifest: %v", err)
-	}
-	for i, f := range manifest.Files {
-		if f.Path == ".gitignore" {
-			manifest.Files[i].SHA256 = config.HashContent([]byte("something-else\n"))
-		}
-	}
-	if err := config.SaveManifest(root, manifest); err != nil {
-		t.Fatalf("save manifest: %v", err)
-	}
+	setRecorded(t, root, ".gitignore", "something-else\n")
 
 	result, err := Run(Options{Root: root, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}})
 	if err != nil {

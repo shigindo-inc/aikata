@@ -1,47 +1,38 @@
 // Package sync implements `aikata sync`: pull newer aikata template
 // content into an existing project without losing user edits.
 //
-// The merge contract is documented in ADR 0011. In short:
+// The merge contract is documented in ADR 0011 and ADR 0061. In short:
 //
-//   - `.aikata/manifest.yaml` (written by `aikata init`) records the
-//     SHA-256 of every template-derived file as it was originally
-//     rendered. That is the common ancestor in a 3-way merge.
-//   - sync re-renders upstream templates against the project's
-//     current scaffold options, compares against on-disk content,
-//     and decides per file whether the change is upstream-only
-//     (auto-apply), user-only (preserve), agreement (no-op), or a
-//     true conflict.
-//   - File-level conflict markers (git-merge-style `<<<<<<<`,
-//     `|||||||`, `=======`, `>>>>>>>`) are written back to the file
-//     for the user to resolve. v0.5 wraps the whole file content;
-//     line-level merge is a v0.5.x follow-up.
-//   - The manifest is then regenerated so the next sync uses the
-//     just-applied state as the ancestor. A conflicted file keeps its
-//     old entry until its resolution is accepted (ADR 0054).
-//   - A template that differs from its manifest entry only by the date
-//     it was rendered on counts as unchanged (ADR 0054).
+//   - `.aikata/manifest.yaml` records the text of every template as the
+//     project last received it, and the date it was rendered on. That is the
+//     common ancestor in a 3-way merge.
+//   - sync renders the current templates as of that same date, so that the
+//     date never counts as a change, and merges the two sets of edits line by
+//     line.
+//   - Where the user and the template changed the same lines, git-style
+//     conflict markers go around those lines for the user to resolve.
+//   - The manifest then records what each file received. A conflicted file
+//     keeps its old entry until its resolution is accepted (ADR 0048).
 //
 // `aikata generate` artifacts (`CLAUDE.md`, `.cursor/rules/main.mdc`,
 // …) are explicitly out of scope here — see ADR 0011 D1.
 package sync
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/glob"
 	"github.com/shigindo-inc/aikata/internal/managed"
-	"github.com/shigindo-inc/aikata/internal/scaffold"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
 
@@ -53,21 +44,22 @@ type Status string
 const (
 	// StatusUnchanged means ancestor == current == upstream; no write.
 	StatusUnchanged Status = "unchanged"
-	// StatusUpstreamApplied means the user file matched the manifest
-	// hash, so upstream changes were applied cleanly without losing
-	// any local edits.
+	// StatusUpstreamApplied means the user had not edited the file, so
+	// it was replaced with the new rendering.
 	StatusUpstreamApplied Status = "upstream-applied"
+	// StatusMerged means the user and upstream changed different lines,
+	// and the file now has both changes.
+	StatusMerged Status = "merged"
 	// StatusUserOnlyEdit means the user edited the file but upstream
 	// is unchanged from the manifest. The user's content is preserved
 	// verbatim.
 	StatusUserOnlyEdit Status = "user-only-edit"
-	// StatusBothMatch means the user file happens to equal the
-	// upstream rendering. No write is performed, but the new manifest
-	// hash advances to upstream's.
+	// StatusBothMatch means the file already has every upstream change.
+	// No write is performed, but its manifest entry advances.
 	StatusBothMatch Status = "both-match"
-	// StatusConflict means the user edited the file AND upstream
-	// changed it AND the two diverge. File-level conflict markers
-	// were written; manual resolution is required.
+	// StatusConflict means the user and upstream changed the same lines
+	// in different ways. Conflict markers were written around them; manual
+	// resolution is required.
 	StatusConflict Status = "conflict"
 	// StatusResolutionAccepted means the upstream baseline was advanced
 	// for an explicitly accepted local resolution.
@@ -217,9 +209,8 @@ func Run(opts Options) (RunResult, error) {
 	// rendered) and is intentionally non-destructive: it writes the
 	// manifest from current disk state and exits without invoking the
 	// 3-way merge. See ADR 0011 D4.
-	var ancestor config.Manifest
 	manifestPresent := true
-	loaded, err := config.LoadManifest(opts.Root)
+	ancestor, oldHashes, err := loadManifest(opts.Root)
 	if errors.Is(err, fs.ErrNotExist) {
 		manifestPresent = false
 		if !opts.Rebaseline {
@@ -227,8 +218,6 @@ func Run(opts Options) (RunResult, error) {
 		}
 	} else if err != nil {
 		return RunResult{}, fmt.Errorf("sync: load manifest: %w", err)
-	} else {
-		ancestor = loaded
 	}
 
 	// The conflict came from the settings of the last sync, which may
@@ -241,21 +230,38 @@ func Run(opts Options) (RunResult, error) {
 	plan := derivePlan(ancestor, cfg, opts.Scope)
 	plan.TargetDir = opts.Root // not read or written by Render
 	plan.Stdout = opts.Stderr  // route any fallback notice to stderr
-	today := opts.Clock()
-	upstream, err := renderOn(plan, today)
+	now := opts.Clock()
+	today := config.RenderDate(now)
+	renderer := newRenderer(plan)
+	upstream, err := renderer.on(today)
 	if err != nil {
-		return RunResult{}, fmt.Errorf("sync: render upstream: %w", err)
+		return RunResult{}, fmt.Errorf("sync: %w", err)
 	}
-	// The config and the manifest are rendered too, but they are not
-	// template-derived documents and take no part in the merge.
-	delete(upstream, config.PrimaryDir+"/"+config.ManifestFilename)
-	delete(upstream, config.PrimaryDir+"/"+config.Filename)
 
 	// User-owned paths (ADR 0025 D2): a path matching `sync.own` is
 	// never rendered-compared, conflict-markered, overwritten, or
 	// tracked in the manifest. The matcher is shared with
 	// `doctor.exclude` (internal/glob).
 	isOwned := func(path string) bool { return glob.MatchAny(cfg.Sync.Own, path) }
+
+	save := func(files map[string]config.Rendering) error {
+		if opts.DryRun {
+			return nil
+		}
+		m := config.Manifest{Version: config.ManifestVersion, Preset: plan.Preset, Lang: plan.Lang, Files: files}
+		if err := config.SaveManifest(opts.Root, m); err != nil {
+			return fmt.Errorf("sync: save manifest: %w", err)
+		}
+		return nil
+	}
+	// seed records today's rendering of every file. Not the files on disk:
+	// the next sync would take the user's edits for old template text and
+	// overwrite them (ADR 0025 D1).
+	seed := func() error {
+		files := config.BuildManifest(plan.Preset, plan.Lang, today, upstream).Files
+		maps.DeleteFunc(files, func(path string, _ config.Rendering) bool { return isOwned(path) })
+		return save(files)
+	}
 
 	var notes []string
 	if manifestPresent {
@@ -277,37 +283,21 @@ func Run(opts Options) (RunResult, error) {
 	// or not a manifest is already present.
 	if opts.Reseed {
 		result := RunResult{Notes: notes}
-		if !opts.DryRun {
-			if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, nil); err != nil {
-				return RunResult{}, err
-			}
+		if err := seed(); err != nil {
+			return RunResult{}, err
 		}
 		result.Notes = append(result.Notes,
 			"Manifest re-seeded from the current upstream rendering. Source files were not modified.")
 		return result, nil
 	}
 
-	// Rebaseline path (manifest absent + --rebaseline): write a
-	// manifest whose ancestor hashes are the current *upstream*
-	// rendering — the same manifest `aikata init` would have written
-	// for a fresh project at this aikata version — and exit without
-	// running the merge. No source file is touched.
-	//
-	// Why "upstream rendering" and not "current on-disk bytes":
-	// if the ancestor were the on-disk bytes, the very next sync
-	// would see `current == ancestor` and treat upstream-only changes
-	// as auto-applicable, overwriting the user's customisations. By
-	// seeding ancestor = upstream, the user's existing customisations
-	// register as `user-only-edit` on the next sync and are preserved.
-	// Conceptually: rebaseline pretends `aikata init` ran just now,
-	// without touching anything that's already on disk. This is a
-	// deliberate refinement of ADR 0011 D4's literal wording.
+	// Rebaseline path (manifest absent + --rebaseline): write the manifest
+	// that `aikata init` would write now, and exit without running the
+	// merge. No source file is touched.
 	if !manifestPresent {
 		var result RunResult
-		if !opts.DryRun {
-			if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, nil); err != nil {
-				return RunResult{}, err
-			}
+		if err := seed(); err != nil {
+			return RunResult{}, err
 		}
 		result.Notes = append(result.Notes,
 			"Manifest seeded from current upstream rendering. Source files were not modified.",
@@ -327,70 +317,67 @@ func Run(opts Options) (RunResult, error) {
 		}
 	}
 
-	// Build a lookup of ancestor hashes keyed by path.
-	ancestorHash := make(map[string]string, len(ancestor.Files))
-	for _, f := range ancestor.Files {
-		ancestorHash[f.Path] = f.SHA256
-	}
-
-	onDisk, err := hashOnDisk(opts.Root, upstream, isOwned)
-	if err != nil {
-		return RunResult{}, fmt.Errorf("sync: %w", err)
-	}
-	if err := restoreEarlierRenderings(upstream, ancestorHash, onDisk, plan, today); err != nil {
-		return RunResult{}, fmt.Errorf("sync: %w", err)
+	bases := ancestor.Files
+	if oldHashes != nil {
+		if bases, err = recoverBases(oldHashes, opts.Root, renderer, now, isOwned); err != nil {
+			return RunResult{}, fmt.Errorf("sync: convert manifest: %w", err)
+		}
+		note := "Converted .aikata/manifest.yaml to version 2, which holds the template text. aikata v0.18 and older cannot read it."
+		if opts.DryRun {
+			note = strings.Replace(note, "Converted", "Would convert", 1)
+		}
+		notes = append(notes, note)
 	}
 
 	if len(opts.AcceptConflicts) > 0 {
-		return acceptConflicts(opts, ancestor, ancestorHash, upstream, isOwned)
+		result, files, err := acceptConflicts(opts, bases, renderer, today, isOwned)
+		if err != nil {
+			return RunResult{}, err
+		}
+		result.Notes = notes
+		return result, save(files)
 	}
 
-	// Collect every path that appears in ancestor or upstream; sort
-	// for stable iteration / output.
-	paths := make(map[string]struct{}, len(ancestorHash)+len(upstream))
-	for p := range ancestorHash {
-		paths[p] = struct{}{}
+	paths := maps.Clone(upstream)
+	for path := range ancestor.Files {
+		paths[path] = ""
 	}
-	for p := range upstream {
-		paths[p] = struct{}{}
-	}
-	sortedPaths := make([]string, 0, len(paths))
-	for p := range paths {
-		sortedPaths = append(sortedPaths, p)
-	}
-	sort.Strings(sortedPaths)
 
 	result := RunResult{Notes: notes}
-	merged := make(map[string]string, len(upstream))
-	// conflicted maps each conflicted path to its old manifest hash
-	// ("" when it had none).
-	conflicted := make(map[string]string)
-	for _, path := range sortedPaths {
+	writes := make(map[string][]byte)
+	files := make(map[string]config.Rendering, len(upstream))
+	for _, path := range slices.Sorted(maps.Keys(paths)) {
 		// Owned paths bypass the 3-way merge entirely (ADR 0025 D2).
 		if isOwned(path) {
 			result.Files = append(result.Files, FileResult{Path: path, Status: StatusOwned})
 			result.NoChange++
 			continue
 		}
-		fileResult, mergedContent, err := classifyAndMerge(path, ancestorHash, upstream, opts.Root)
+		d, err := loadDocument(opts.Root, path, bases, renderer, today)
 		if err != nil {
 			return RunResult{}, err
 		}
-		result.Files = append(result.Files, fileResult)
-		if len(fileResult.Moved) > 0 {
-			result.Notes = append(result.Notes, managed.MovedNote(path, fileResult.Moved))
+		o, err := d.merge()
+		if err != nil {
+			return RunResult{}, err
 		}
-		switch fileResult.Status {
+		result.Files = append(result.Files, o.FileResult)
+		if len(o.Moved) > 0 {
+			result.Notes = append(result.Notes, managed.MovedNote(path, o.Moved))
+		}
+		switch o.Status {
 		case StatusConflict:
 			result.Conflicts++
-			conflicted[path] = ancestorHash[path]
-		case StatusUpstreamApplied, StatusUpstreamAdded:
+		case StatusUpstreamApplied, StatusUpstreamAdded, StatusMerged:
 			result.Applied++
 		default:
 			result.NoChange++
 		}
-		if mergedContent != nil {
-			merged[path] = string(mergedContent)
+		if o.write != nil {
+			writes[path] = o.write
+		}
+		if o.record != nil {
+			files[path] = *o.record
 		}
 	}
 
@@ -398,213 +385,21 @@ func Run(opts Options) (RunResult, error) {
 		return result, nil
 	}
 
-	// Apply the merged file set to disk for entries with a buffered
-	// merged content (auto-applied or conflict-markered).
-	for path, body := range merged {
+	for path, body := range writes {
 		full := filepath.Join(opts.Root, filepath.FromSlash(path))
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return result, fmt.Errorf("sync: mkdir %s: %w", filepath.Dir(full), err)
 		}
-		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+		if err := os.WriteFile(full, body, 0o644); err != nil {
 			return result, fmt.Errorf("sync: write %s: %w", full, err)
 		}
 	}
-
-	// A conflicted file keeps its old entry: advancing it would jump
-	// past the in-progress resolution. Every other file is recorded even
-	// when some conflict, or the next template change would meet a stale
-	// ancestor and conflict in a file the user never edited (ADR 0054).
-	//
-	// ADR 0025 D1: the new ancestor is the in-memory *upstream*
-	// rendering, NOT a re-read of the post-merge on-disk bytes. This
-	// unifies the post-clean-run path with the rebaseline / reseed
-	// principle (ADR 0011 "ancestor = upstream rendering"). For a
-	// `user-only-edit` file the upstream rendering equals the *old*
-	// ancestor, so the user's divergence is preserved across unlimited
-	// syncs instead of being absorbed as the ancestor and overwritten
-	// next run. Recording the upstream rendering for a `user-deleted`
-	// path also keeps its manifest entry, so a respected deletion is
-	// not silently re-created (ADR 0019).
-	if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, conflicted); err != nil {
+	if err := save(files); err != nil {
 		return result, err
 	}
 	if result.Conflicts > 0 {
 		result.Notes = append(result.Notes,
 			"Conflicted files keep their old manifest entry. Remove the markers and use `aikata sync --accept-conflict <path>` to record each resolution.")
 	}
-
 	return result, nil
-}
-
-// saveManifestFromUpstream writes `.aikata/manifest.yaml` from the
-// in-memory upstream rendering — the single ancestor-choice principle
-// shared by rebaseline, --reseed, and the regeneration after a merge
-// (ADR 0025 D1). Owned paths (ADR 0025 D2) are left out. A path in
-// conflicted keeps the hash given there, or stays out when that is "".
-func saveManifestFromUpstream(root string, plan scaffold.Options, upstream map[string]string, isOwned func(string) bool, conflicted map[string]string) error {
-	var excludes []string
-	for path := range upstream {
-		if _, conflict := conflicted[path]; conflict || isOwned(path) {
-			excludes = append(excludes, path)
-		}
-	}
-	newManifest := config.BuildManifest(plan.Preset, plan.Lang, upstream, excludes)
-	for path, hash := range conflicted {
-		if hash != "" {
-			newManifest.Files = append(newManifest.Files, config.ManifestFile{Path: path, SHA256: hash})
-		}
-	}
-	slices.SortFunc(newManifest.Files, func(a, b config.ManifestFile) int { return strings.Compare(a.Path, b.Path) })
-	if err := config.SaveManifest(root, newManifest); err != nil {
-		return fmt.Errorf("sync: save manifest: %w", err)
-	}
-	return nil
-}
-
-// classifyAndMerge implements the per-file decision matrix described
-// at the top of this file. Returns the file's result, the bytes to
-// write (nil = no write needed), and any I/O error encountered.
-func classifyAndMerge(path string, ancestorHash map[string]string, upstream map[string]string, root string) (FileResult, []byte, error) {
-	ancestor, hadAncestor := ancestorHash[path]
-	upstreamBody, hasUpstream := upstream[path]
-	fullPath := filepath.Join(root, filepath.FromSlash(path))
-	currentBody, currentErr := os.ReadFile(fullPath)
-	hasCurrent := currentErr == nil
-	if currentErr != nil && !errors.Is(currentErr, fs.ErrNotExist) {
-		return FileResult{Path: path}, nil, fmt.Errorf("sync: read %s: %w", path, currentErr)
-	}
-
-	currentHash := ""
-	if hasCurrent {
-		if hasSyncConflictMarkers(currentBody) {
-			return FileResult{Path: path, Status: StatusConflict}, nil, nil
-		}
-		currentHash = config.HashContent(currentBody)
-	}
-	upstreamHash := ""
-	if hasUpstream {
-		upstreamHash = config.HashContent([]byte(upstreamBody))
-	}
-
-	// Managed-append paths (`.gitignore`) are merged via the marker
-	// block at sync time too, not the generic 3-way (ADR 0038). This
-	// refreshes only the aikata-owned block and byte-preserves the
-	// user's lines outside the markers, so a managed-append file never
-	// produces conflict markers. The on-disk file carries the framed
-	// block while the manifest records the raw upstream body, so the
-	// hash of the whole file never matches; ApplyBlock idempotency is
-	// the real signal. The ancestor hash only proves that nobody edited
-	// what aikata wrote: the block body (ADR 0056), or the whole file in
-	// the legacy migration below.
-	if managed.IsAppendPath(path) && hasUpstream {
-		if !hasCurrent {
-			if hadAncestor {
-				// User deleted it; respect the deletion (ADR 0019),
-				// same as the generic path.
-				return FileResult{Path: path, Status: StatusUserDeleted}, nil, nil
-			}
-			// Upstream introduces the file and the project has none:
-			// write the framed standalone block.
-			return FileResult{Path: path, Status: StatusUpstreamAdded}, managed.Frame([]byte(upstreamBody)), nil
-		}
-		// Legacy migration (ADR 0038): a project scaffolded by v0.9.7 or
-		// earlier has a MARKERLESS `.gitignore` (fresh init returned the
-		// raw template before this ADR). Calling ApplyBlock on it would
-		// find no markers and append a *second* framed copy, silently
-		// duplicating every rule on the most common upgrade path. When the
-		// file is still pristine aikata output — markerless AND byte-equal
-		// to the manifest ancestor — replace it wholesale with the framed
-		// block. A markerless file that diverges
-		// from the ancestor is treated as user-owned content and falls
-		// through to ApplyBlock (data-preserving: it appends our block and
-		// leaves the user's lines, even old aikata rules, untouched).
-		if !managed.HasBlock(currentBody) && hadAncestor && currentHash == ancestor {
-			framed := managed.Frame([]byte(upstreamBody))
-			if bytes.Equal(framed, currentBody) {
-				return FileResult{Path: path, Status: StatusUnchanged}, nil, nil
-			}
-			return FileResult{Path: path, Status: StatusUpstreamApplied}, framed, nil
-		}
-		merged, mErr := managed.ApplyBlock(currentBody, []byte(upstreamBody), ancestor)
-		if mErr != nil {
-			return FileResult{Path: path}, nil, fmt.Errorf("sync: managed-append %s: %w", path, mErr)
-		}
-		if bytes.Equal(merged.Content, currentBody) {
-			return FileResult{Path: path, Status: StatusUnchanged}, nil, nil
-		}
-		return FileResult{Path: path, Status: StatusUpstreamApplied, Moved: merged.Moved}, merged.Content, nil
-	}
-
-	switch {
-	case hadAncestor && hasCurrent && hasUpstream:
-		return mergeThreeWay(path, ancestor, currentHash, upstreamHash, currentBody, upstreamBody)
-	case hadAncestor && hasCurrent && !hasUpstream:
-		return FileResult{Path: path, Status: StatusUpstreamRemoved}, nil, nil
-	case hadAncestor && !hasCurrent && hasUpstream:
-		return FileResult{Path: path, Status: StatusUserDeleted}, nil, nil
-	case hadAncestor && !hasCurrent && !hasUpstream:
-		return FileResult{Path: path, Status: StatusUserDeleted}, nil, nil
-	case !hadAncestor && !hasCurrent && hasUpstream:
-		return FileResult{Path: path, Status: StatusUpstreamAdded}, []byte(upstreamBody), nil
-	case !hadAncestor && hasCurrent && hasUpstream:
-		// File is new to upstream but the user already has one at the
-		// same path. Treat as 3-way with an empty-string ancestor —
-		// effectively a 2-way diff; matching content is a no-op, mismatch
-		// is a conflict.
-		if currentHash == upstreamHash {
-			return FileResult{Path: path, Status: StatusBothMatch}, nil, nil
-		}
-		marked := conflictMarkers(string(currentBody), "", upstreamBody)
-		return FileResult{Path: path, Status: StatusConflict}, []byte(marked), nil
-	default:
-		// Path appeared in our iteration set but isn't in ancestor
-		// or upstream — only possible from a bug. Treat as unchanged.
-		return FileResult{Path: path, Status: StatusUnchanged}, nil, nil
-	}
-}
-
-// mergeThreeWay handles the case where the path is present in all
-// three sources (ancestor, current, upstream).
-func mergeThreeWay(path, ancestorHash, currentHash, upstreamHash string, currentBody []byte, upstreamBody string) (FileResult, []byte, error) {
-	switch {
-	case currentHash == ancestorHash && upstreamHash == ancestorHash:
-		return FileResult{Path: path, Status: StatusUnchanged}, nil, nil
-	case currentHash == ancestorHash && upstreamHash != ancestorHash:
-		// User hasn't edited; upstream evolved. Apply upstream.
-		return FileResult{Path: path, Status: StatusUpstreamApplied}, []byte(upstreamBody), nil
-	case currentHash != ancestorHash && upstreamHash == ancestorHash:
-		// Upstream unchanged; user edited. Preserve user content.
-		return FileResult{Path: path, Status: StatusUserOnlyEdit}, nil, nil
-	case currentHash == upstreamHash:
-		// Both diverged from ancestor but ended up at the same place.
-		return FileResult{Path: path, Status: StatusBothMatch}, nil, nil
-	default:
-		marked := conflictMarkers(string(currentBody), "", upstreamBody)
-		return FileResult{Path: path, Status: StatusConflict}, []byte(marked), nil
-	}
-}
-
-// conflictMarkers wraps three bodies (ours / ancestor / theirs) in
-// git-merge-style markers. v0.5 operates at file granularity; a
-// future revision may switch to line-level diff3 once a real-world
-// pain point shows up.
-func conflictMarkers(ours, ancestor, theirs string) string {
-	var b strings.Builder
-	b.WriteString(conflictStart + "\n")
-	b.WriteString(ours)
-	if !strings.HasSuffix(ours, "\n") {
-		b.WriteString("\n")
-	}
-	b.WriteString(conflictAncestor + "\n")
-	b.WriteString(ancestor)
-	if ancestor != "" && !strings.HasSuffix(ancestor, "\n") {
-		b.WriteString("\n")
-	}
-	b.WriteString("=======\n")
-	b.WriteString(theirs)
-	if !strings.HasSuffix(theirs, "\n") {
-		b.WriteString("\n")
-	}
-	b.WriteString(conflictEnd + "\n")
-	return b.String()
 }

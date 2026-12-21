@@ -26,26 +26,6 @@ func enableStackFlutter(t *testing.T, root string) {
 	}
 }
 
-// dropFromManifest puts a project in the state that `sync` left behind
-// before it rendered enabled stacks (#210).
-func dropFromManifest(t *testing.T, root, rel string) {
-	t.Helper()
-	m, err := config.LoadManifest(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	kept := m.Files[:0]
-	for _, f := range m.Files {
-		if f.Path != rel {
-			kept = append(kept, f)
-		}
-	}
-	m.Files = kept
-	if err := config.SaveManifest(root, m); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestRun_EnabledStack_StaysManaged(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
@@ -56,7 +36,7 @@ func TestRun_EnabledStack_StaysManaged(t *testing.T) {
 		if got := statusOf(res, flutterGuide); got != StatusUnchanged {
 			t.Errorf("sync %d: %s = %q, want %q", i, flutterGuide, got, StatusUnchanged)
 		}
-		if manifestHash(t, root, flutterGuide) == "" {
+		if recordedText(t, root, flutterGuide) == "" {
 			t.Errorf("sync %d dropped %s from the manifest", i, flutterGuide)
 		}
 	}
@@ -66,10 +46,10 @@ func TestRun_EnabledStack_DroppedEntryComesBack(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
 	enableStackFlutter(t, root)
-	dropFromManifest(t, root, flutterGuide)
+	dropRecorded(t, root, flutterGuide) // what sync left behind before #210
 
 	runSync(t, root, Options{})
-	if manifestHash(t, root, flutterGuide) == "" {
+	if recordedText(t, root, flutterGuide) == "" {
 		t.Errorf("%s is still missing from the manifest", flutterGuide)
 	}
 }
@@ -78,7 +58,7 @@ func TestRun_EnabledStack_DroppedEntryKeepsEdits(t *testing.T) {
 	root := t.TempDir()
 	seedStandardProject(t, root)
 	enableStackFlutter(t, root)
-	dropFromManifest(t, root, flutterGuide)
+	dropRecorded(t, root, flutterGuide)
 	path := filepath.Join(root, filepath.FromSlash(flutterGuide))
 	if err := os.WriteFile(path, []byte("# Our own guide\n"), 0o644); err != nil {
 		t.Fatal(err)

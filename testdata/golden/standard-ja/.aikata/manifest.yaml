@@ -1,24 +1,519 @@
-version: 1
+version: 2
 preset: standard
 lang: ja
 files:
-    - path: .gitignore
-      sha256: 3ad73c912bd203384326b913637849a344d198f9b438e990b65c68dce314d052
-    - path: AGENTS.md
-      sha256: 9b10cc4e24611b348d88fee68bd6842450fa9af80b06f819cccddb35b72a544f
-    - path: ARCHITECTURE.md
-      sha256: 44d184fb8ac6ac3ef9ed05a4c5244bf1051f77590bd903967da456374056716d
-    - path: GLOSSARY.md
-      sha256: e976e0f7da5cfaca579b6506aac43bcd97bc9cd245bf9fcd28d982646976bdd5
-    - path: README.md
-      sha256: ec3cc360db53e53bb5f56aac973f983730cd9c06183823f67946c8ace7a50cc2
-    - path: ROADMAP.md
-      sha256: 0f2183949c5972eabe5e8d7fb89e6c56d2111de7693f31000bf6040dc1e159c5
-    - path: SPEC.md
-      sha256: ac1660368147aad87aec8e808ffb79a67780adef1f9197ba9460925d5fca6db2
-    - path: docs/adr/0001-record-architecture-decisions.md
-      sha256: 084f93d2834f8e3b38af161b25c2002b6146eb2b22723e3575bdee57eb870d92
-    - path: docs/tasks/current.md
-      sha256: 5c958e6bbbcaa353e377a78cbc01364d5b784ecc64c4a697a82ad2f7b6ba9c4c
-    - path: docs/troubleshooting.md
-      sha256: 40d841b8d039e64433ab512c5782ef93e5eed5801c055f94c9bdbc3fe6474a60
+    .gitignore:
+        date: "2026-05-21"
+        text: |
+            # --- シークレット ---
+            .env
+            .env.local
+
+            # --- aikata 作業ファイル ---
+            # 既存ディレクトリに対する `aikata init` の提案物（一時的）。
+            /.aikata-proposed/
+
+            # --- AI ツールが生成する成果物 ---
+            # 規範 AGENTS.md から `aikata generate` で再生成可能。コミットしたい場合は、
+            # このブロックの下に `!CLAUDE.md` のような行を書く。
+            CLAUDE.md
+            .cursor/rules/
+            .github/copilot-instructions.md
+            GEMINI.md
+            .windsurfrules
+    AGENTS.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: agent
+            ---
+
+            # samplekata のエージェント指示書
+
+            ## 1. プロジェクト概要
+
+            何を／なぜは [SPEC.md](./SPEC.md) を参照。技術構造は
+            [ARCHITECTURE.md](./ARCHITECTURE.md)、用語は
+            [GLOSSARY.md](./GLOSSARY.md) に固定されています。
+
+            ## 2. 作業を始める前に
+
+            次の順に読みます。
+
+            1. [README.md](./README.md) — 概要
+            2. **本ファイル (AGENTS.md)** — 運用ルール
+            3. [SPEC.md](./SPEC.md) — 要件
+            4. [ARCHITECTURE.md](./ARCHITECTURE.md) — 技術構造
+            5. [GLOSSARY.md](./GLOSSARY.md) — 用語
+            6. [`docs/tasks/current.md`](./docs/tasks/current.md) — 短期の作業状態
+
+            ## 3. ナビゲーション
+
+            | 作業の種類 | まず読むファイル |
+            |---|---|
+            | 新機能の実装 | `SPEC.md`, `ARCHITECTURE.md` |
+            | 公開 API の変更 | `SPEC.md`, `ARCHITECTURE.md`, 関連テスト |
+            | バグ修正 | `docs/tasks/current.md`, 関連テスト |
+            | 設計判断の記録 | `docs/adr/` 配下に新規ファイル。書式は [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) |
+            | 用語の更新 | `GLOSSARY.md` を更新後、旧表記を grep |
+            | 厄介な問題の調査 | まず `docs/troubleshooting.md` |
+
+            ## 4. 厳守ルール
+
+            - **シークレットをコミットしない。** 代わりに `.env.example` のパターンを参照する。
+            - **作業の開始時と終了時に [`docs/tasks/current.md`](./docs/tasks/current.md) を更新する。**
+              更新する担当は 1 人（1 つのエージェント）に決める。単独の作業なら自分が担当。
+              担当でない人は、更新してほしい内容を担当に伝える。
+            - ドキュメント変更のみでない限り、**新規コードにはテストを追加する。**
+            - **完了を宣言する前に検証する。** プロジェクトにテストやビルドがあれば、
+              実行して出力を確認してから変更の完了を宣言する。
+            - **[Conventional Commits](https://www.conventionalcommits.org/) を使う。**
+              種別: feat, fix, docs, style, refactor, test, chore, perf, ci, build。
+            - **コミットに AI 署名を入れない** — ツールではなく変更内容を記述する。
+            - **設計判断は [`docs/adr/`](./docs/adr/) に ADR として記録する。**
+              書式は [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) に従う。
+            - **新しいドメイン用語が出てきたら [GLOSSARY.md](./GLOSSARY.md) を更新する。**
+
+            ## 5. コンテキストの置き場所
+
+            次の置き場所を混同しないでください。
+
+            | 置き場所 | 寿命 | 用途 |
+            |---|---|---|
+            | `AGENTS.md` | 長期・不変 | 常に守るルール |
+            | `docs/tasks/current.md` | 短期・書き換え可 | 現在進行中の作業状態 |
+            | `docs/adr/` | 永続 | 設計判断とその理由 |
+
+            `docs/tasks/current.md` をバックログやタスク履歴として使わないでください。
+            引き継ぎ前に、永続化すべき情報は適切な置き場所へ移します。
+
+            `Accepted` の ADR は決定の記録で、コードがその通りになっているとは限りません。
+            食い違っていたら、後の ADR と未完了の作業を探します。それでも説明がつかなければ、
+            コードを直すか新しい ADR を書く前に、メンテナーに確認します。
+
+            ## 6. 詰まったとき
+
+            優先順位は次のとおり。
+
+            1. [`docs/troubleshooting.md`](./docs/troubleshooting.md) を確認。
+               問題が既知である可能性が高い。
+            2. [`docs/adr/`](./docs/adr/) で過去の設計判断を確認。
+            3. メンテナーに質問し、メンテナーの目に入る場所に書き残す。
+               アーキテクチャ上の重要点を黙って推測しない。
+    ARCHITECTURE.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ARCHITECTURE — どう作るか
+
+            > 本書は samplekata の**作り方**を説明する。
+            > **何を／なぜ**は [SPEC.md](./SPEC.md) を参照。
+            > 個別の設計判断は [`docs/adr/`](./docs/adr/) 配下に記録する。
+
+            ---
+
+            ## 1. 実装言語とランタイム
+
+            _TODO: 言語、ランタイム、最低サポートバージョンを記載_
+
+            ## 2. リポジトリ構成
+
+            ```
+            samplekata/
+            ├── README.md
+            ├── AGENTS.md
+            ├── SPEC.md
+            ├── ARCHITECTURE.md
+            ├── GLOSSARY.md
+            ├── .gitignore
+            ├── .aikata/
+            │   └── aikata.yaml
+            └── docs/
+                ├── adr/
+                │   └── 0001-record-architecture-decisions.md
+                ├── tasks/
+                │   └── current.md
+                └── troubleshooting.md
+            ```
+
+            _TODO: ソースコードのツリーが定まったら拡張する。_
+
+            ## 3. 主要コンポーネント
+
+            _TODO: モジュール／サービス／パッケージを列挙。各々短い段落で説明する。_
+
+            ## 4. データフロー
+
+            _TODO: システム内でデータがどう動くかを述べる。_
+
+            ## 5. 依存
+
+            _TODO: 外部依存を列挙し、それぞれ採用理由を 1 行で添える
+            （重量・メンテ放棄物は避ける）。_
+
+            ## 6. エラー処理とログ
+
+            _TODO: エラーラップの規約、終了コード、ログレベルを記述。_
+
+            ## 7. テスト戦略
+
+            _TODO: 単体／結合／ゴールデンの各レイヤと CI ゲートを記述。_
+
+            ## 8. 配布とリリース
+
+            _TODO: 成果物のパッケージ／配布手段を記述。_
+    GLOSSARY.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # 用語集
+
+            samplekata のドキュメントとソースコード全体で使用する用語。
+            **(domain)** マークはプロジェクト固有の概念。それ以外は業界標準の
+            用語で、人間と LLM 双方の曖昧さを減らすため本書で解釈を固定する。
+
+            > **なぜこのファイルが重要か**: 語彙を一箇所に固定することで、
+            > LLM 出力の翻訳ドリフトを減らし、レビュアーが用語の不整合に
+            > 気付きやすくなる。
+
+            ---
+
+            ## A
+
+            ### ADR — Architecture Decision Record
+
+            ひとつのアーキテクチャ判断と、その文脈および帰結を記録する短い
+            markdown 文書。`docs/adr/NNNN-title.md` で保存。書式は
+            [`docs/adr/0001-record-architecture-decisions.md`](./docs/adr/0001-record-architecture-decisions.md)
+            に従う。
+
+            ### agent
+
+            本プロジェクトのドキュメントを読み、コードを生成・編集する
+            LLM ベースのコーディングアシスタント（Claude Code, Cursor, Codex,
+            Gemini CLI, Copilot, Windsurf など）。
+
+            ---
+
+            ## C
+
+            ### canonical source（規範ソース）
+
+            ある情報の**唯一の真実の源**。生成物と乖離した場合は規範ソースが
+            勝つ。
+
+            ### Conventional Commits
+
+            コミットメッセージの規約（`<type>(<scope>): <subject>`）。
+            本プロジェクトでは必須。[AGENTS.md](./AGENTS.md) を参照。
+
+            ---
+
+            ## F
+
+            ### frontmatter
+
+            markdown ファイル冒頭の `---` で囲まれた YAML ブロック。
+            本プロジェクトでは `project`, `status`, `version`, `updated`,
+            `audience` をクロスドキュメントのメタデータとして使う。
+
+            ---
+
+            ## (プロジェクト固有の用語)
+
+            _TODO: samplekata で重要なドメイン用語に置き換える。_
+    README.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # samplekata
+
+            > samplekata を一行で説明する文章をここに記載してください。
+
+            このプロジェクトは
+            [aikata](https://github.com/shigindo-inc/aikata) の `standard` プリセットで
+            雛形を生成しました。
+
+            ## 最初に読むもの
+
+            | 目的 | ドキュメント |
+            |---|---|
+            | 何を／なぜ | [SPEC.md](./SPEC.md) |
+            | どう作るか（技術） | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+            | 用語 | [GLOSSARY.md](./GLOSSARY.md) |
+            | エージェント運用ルール | [AGENTS.md](./AGENTS.md) |
+
+            ### 設計・決定
+
+            - [`docs/adr/`](./docs/adr/) — Architecture Decision Records。
+
+            ### 運用ノート（頻繁に更新）
+
+            - [`docs/tasks/current.md`](./docs/tasks/current.md) — 現在進行中の作業。
+            - [`docs/troubleshooting.md`](./docs/troubleshooting.md) — 既知の落とし穴。
+
+            ## クイックスタート
+
+            ```bash
+            # TODO: samplekata のインストール／ビルド／実行手順を追記してください
+            ```
+
+            ## 設定
+
+            aikata 自身の設定は [`.aikata/aikata.yaml`](./.aikata/aikata.yaml) に保存します。
+            samplekata が期待する環境変数は
+            `.env.example` に記述してください。
+
+            ## ライセンス
+
+            (未指定 — 公開前に `LICENSE` ファイルを追加してください)
+    ROADMAP.md:
+        date: "2026-05-21"
+        text: "---\nproject: samplekata\nstatus: draft\nversion: 0.0.1\nupdated: 2026-05-21\naudience: [human, agent]\n---\n\n# ROADMAP — samplekata\n\n> このドキュメントは **samplekata の今後の方向性** を粗い順で\n> 示すもの。 **何を / なぜ** は [SPEC.md](./SPEC.md)、 **どうやって**\n> は [ARCHITECTURE.md](./ARCHITECTURE.md) を参照。\n>\n> 優先度が変わったら本ファイルも更新する。エージェントは現在の重点と\n> 直近の予定を把握するためにここを読む。\n\n---\n\n## このファイルの読み方\n\n- **マイルストーン** はまとめてリリースされる関連作業をくくる単位。\n  確約ではない — 学びに応じて順序は変わる。\n- **ステータス記号**: `✅` 出荷済 / `\U0001F7E1` 進行中 / `⬜` 予定 / `❄️` 保留。\n- マイルストーン内の項目はおおむね優先度順。\n\n---\n\n## v0.1 — 基盤\n\n⬜ _TODO: 最小限の end-to-end な挙動を記述。_\n\n- ⬜ TODO: 最初の機能\n- ⬜ TODO: 二つめの機能\n\n## v0.2 — _TODO: 次のマイルストーン名_\n\n⬜ _TODO: このマイルストーンで何が解放されるか。_\n\n- ⬜ TODO\n\n## v1.0 — 安定版\n\n⬜ _TODO: samplekata における \"安定\" の意味を定義。_\n\n- ⬜ TODO: 公開 API 凍結\n- ⬜ TODO: アップグレードパスのドキュメント化\n\n---\n\n## スコープ外\n\n_TODO: 関連しそうだが意図的に **やらない** ものを列挙。レビュアと\nエージェントが提案を避ける助けになる。_\n\n- _TODO_\n\n---\n\n## 更新方針\n\n- 完了項目は `## 出荷済み` セクションに移すか、`✅` とリリース tag を\n  付与する。\n- マイルストーンの形が変わるときは削除より rename を優先 — 履歴が\n  読めるように。\n- `aikata sync` を時々走らせてテンプレ改善を取り込む。\n"
+    SPEC.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # SPEC — samplekata
+
+            > 本書では samplekata が**何を**するか、**なぜ**そうするかを述べる。
+            > **どう**作るかは [ARCHITECTURE.md](./ARCHITECTURE.md) を、用語は
+            > [GLOSSARY.md](./GLOSSARY.md) を参照。
+
+            ---
+
+            ## 1. 目的
+
+            ### 1.1 一行サマリ
+
+            > samplekata は _TODO: 一行のプロダクト説明に置き換える_
+
+            ### 1.2 解決したい問題
+
+            _TODO: 2〜3 段落で問題を述べる。_
+
+            ### 1.3 解決策
+
+            _TODO: 高レベルで解決方法を述べる。実装詳細は `ARCHITECTURE.md` に。_
+
+            ---
+
+            ## 2. ゴール／非ゴール
+
+            ### 2.1 ゴール（スコープ内）
+
+            - _TODO: 達成すべき主要な成果を列挙_
+
+            ### 2.2 非ゴール（スコープ外）
+
+            - _TODO: スコープクリープ防止のため、明示的な非ゴールを列挙_
+
+            ### 2.3 ユーザー
+
+            | 階層 | ペルソナ | ニーズ |
+            |---|---|---|
+            | 主要 | _TODO_ | _TODO_ |
+            | 副次 | _TODO_ | _TODO_ |
+
+            ---
+
+            ## 3. 機能要件
+
+            _TODO: samplekata が externally に観測可能なふるまいを列挙。
+            主要なサーフェスごとにサブセクションを置く（CLI コマンド、API エンドポイント、
+            UI 画面など）。_
+
+            ---
+
+            ## 4. 非機能要件
+
+            - **信頼性**: _TODO_
+            - **性能**: _TODO_
+            - **可搬性**: _TODO_
+            - **互換性**: _TODO_
+
+            ---
+
+            ## 5. 未決定事項
+
+            まだ決まっていない決定事項。解決したものは
+            [`docs/adr/`](./docs/adr/) に移動する。
+
+            - _TODO_
+    docs/adr/0001-record-architecture-decisions.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ADR 0001 — アーキテクチャ判断の記録
+
+            - **Status**: Accepted
+            - **Date**: 2026-05-21
+            - **Deciders**: samplekata maintainers
+
+            ## 文脈
+
+            アーキテクチャ上重要な判断を低摩擦で記録し、
+
+            - 将来のコントリビューター（人・LLM 問わず）が**なぜ**その選択がされたかを理解できる
+            - 判断は廃止されてもその歴史を失わない
+
+            ようにしたい。
+
+            重い決定プロセスは導入を妨げる。`docs/` 配下の自由形式ノートでは
+            発見性が低い。
+
+            ## 決定
+
+            簡易化した Nygard / MADR 風の **Architecture Decision Records (ADR)**
+            を採用する。
+
+            - 1 つの ADR につき 1 件の判断。
+            - 保存先: `docs/adr/NNNN-kebab-title.md`。`NNNN` は単調増加。
+            - 必須 frontmatter キー: `project`, `status`, `version`, `updated`,
+              `audience`。
+            - 本文の必須セクション（順序固定）: **文脈**、**決定**、**帰結**。
+              任意で **代替案**。
+            - `Status` の値: `Proposed`, `Accepted`, `Deprecated`,
+              `Superseded by ADR-NNNN`。
+            - `Accepted` になった ADR は**本文を編集しない**。変更は新しい ADR で
+              supersede する。
+
+            ## 帰結
+
+            **ポジティブ**:
+
+            - 1 件の判断記録に約 10 分。
+            - grep フレンドリー（`Status: Accepted` で現役判断が一覧できる）。
+            - supersede された判断も追跡可能。
+
+            **ネガティブ**:
+
+            - 並行 PR で番号衝突が起きる。緩和策: PR 作者がリベース時に再採番する。
+            - フォルダが単調増加する。フル履歴のためのトレードオフとして受容。
+
+            ## 代替案
+
+            - **単一 `decisions.md` ログ** — モノリシック化しやすく、判断ごとの
+              メタデータが扱いづらい。
+            - **Wiki / 外部システム** — 「ドキュメントはコードと一緒に住む」
+              原則に反する。
+    docs/tasks/current.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # 現在の作業 — samplekata
+
+            > 本ファイルは、現在進行中の作業のためのエージェントの**短期作業状態**です。
+            > 作業の進行に合わせて自由に書き換えて構いません。
+            >
+            > このディレクトリはタスク履歴、バックログ、プロジェクト管理 DB ではありません。
+            > 現在の作業を再開するために必要な状態だけを残します。
+            > 設計判断は `docs/adr/`、要件は `SPEC.md`、不変ルールは
+            > [AGENTS.md](../../AGENTS.md) に移します。永続化すべき事実や好みは、
+            > 引き継ぎ後もここに残さないでください。
+
+            ---
+
+            ## 状況
+
+            _TODO: 現在進行中の作業を一文で記載_
+
+            ## 次のアクション
+
+            - [ ] _TODO: 直近のアクション_
+            - [ ] _TODO: 成功した場合のフォローアップ_
+
+            ## メモ
+
+            _次セッションに引き継ぎたい文脈（ブロッカー、保留した判断、確認すべき
+            質問など）をここに残す。_
+    docs/troubleshooting.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # トラブルシューティング — samplekata
+
+            > 既知の落とし穴とその解決策。コントリビューター（人・LLM）が
+            > 同じ問題をゼロから解決し直さずに済むように、検索可能な形で蓄積する。
+            > 実際に遭遇し解決した問題のみを追加すること（仮想的な問題は書かない）。
+
+            ---
+
+            ## 書式
+
+            各エントリは次の構造に従う:
+
+            ### _症状を短く表すフレーズ_
+
+            **症状**
+
+            > エラーがどう見えるか（実際のメッセージをコピーすると良い）。
+
+            **原因**
+
+            > 回避策の説明ではなく、本当の根本原因。
+
+            **修正**
+
+            > 具体的な手順。説明文より具体コマンドを優先。
+
+            **Updated**: YYYY-MM-DD
+
+            ---
+
+            ## エントリ
+
+            _まだエントリなし。非自明なデバッグを通したときに最初の 1 件を追加する。_

@@ -783,7 +783,7 @@ func TestRun_WithoutMemory_NoMemoryFootprint(t *testing.T) {
 // the aikata-owned block in place via internal/managed.ApplyBlock,
 // preserving every user-owned line outside the markers.
 // TestRun_ForcedInit_KeepsLinesAddedInsideBlock covers ADR 0056. The
-// manifest is written before .gitignore, so the old hash must be read first:
+// manifest is written before .gitignore, so the old text must be read first:
 // the unedited case would otherwise keep the retired line.
 func TestRun_ForcedInit_KeepsLinesAddedInsideBlock(t *testing.T) {
 	for name, tc := range map[string]struct {
@@ -799,7 +799,7 @@ func TestRun_ForcedInit_KeepsLinesAddedInsideBlock(t *testing.T) {
 			if err := os.WriteFile(path, managed.Frame([]byte("retired.md\nkey-*.json\n")), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			m := config.BuildManifest("standard", "en", map[string]string{".gitignore": tc.recorded}, nil)
+			m := config.BuildManifest("standard", "en", "2026-11-03", map[string]string{".gitignore": tc.recorded})
 			if err := config.SaveManifest(tmp, m); err != nil {
 				t.Fatal(err)
 			}

@@ -59,10 +59,10 @@ func (memoryComponent) Add(ctx AddContext) error {
 	}
 	// Record the rendered set in .aikata/manifest.yaml so the next
 	// `aikata sync` treats these paths as aikata-managed templates
-	// (ADR 0014). The hash is the template's, not the on-disk file's;
+	// (ADR 0014). It records the template, not the on-disk file;
 	// any user customisation already on disk will register as
 	// user-only-edit on the next sync.
-	if err := RecordInManifest(ctx.TargetDir, rendered); err != nil {
+	if err := RecordInManifest(ctx.TargetDir, ctx.Now(), rendered); err != nil {
 		return err
 	}
 	if err := EnableComponentInConfig(ctx.TargetDir, "memory"); err != nil {

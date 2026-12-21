@@ -1,26 +1,712 @@
-version: 1
+version: 2
 preset: flutter
 lang: ja
 files:
-    - path: .gitignore
-      sha256: 3ad73c912bd203384326b913637849a344d198f9b438e990b65c68dce314d052
-    - path: AGENTS.md
-      sha256: 76263458fe4f9d535026cfd6068dd34f0f5d41f829a9549d7c19a4ced80fc844
-    - path: ARCHITECTURE.md
-      sha256: fdda92ee6405151eaa6d421d5e278dbc191b979b38e8463ea1fed4356455e1b0
-    - path: GLOSSARY.md
-      sha256: a44b512cd12a2d081cc477d68df5f4de25feb291351f8c313d919b0d15938bf1
-    - path: README.md
-      sha256: d9cdf886672607f3432eab6e1d428c5bdb2be5ca7d81148956c6e45af35c9914
-    - path: ROADMAP.md
-      sha256: 0f2183949c5972eabe5e8d7fb89e6c56d2111de7693f31000bf6040dc1e159c5
-    - path: SPEC.md
-      sha256: 507bbf49c748510e7f1876dd1c604ca73421b9c914032ac09dd3a50ca410c2a7
-    - path: docs/adr/0001-record-architecture-decisions.md
-      sha256: 4d05a0f7d3cdf25a135975d91c42a93cb7a77c1279091607875ed940b4060fac
-    - path: docs/stacks/flutter.md
-      sha256: 6153f0c8f75b8e789431ec892ae4d953383a511128b83570eabaacf48911e0be
-    - path: docs/tasks/current.md
-      sha256: 5c958e6bbbcaa353e377a78cbc01364d5b784ecc64c4a697a82ad2f7b6ba9c4c
-    - path: docs/troubleshooting.md
-      sha256: a623d23d468cdd27655f9dcb23fbf5ca081f18918f50df5fc1debaa1d269ab23
+    .gitignore:
+        date: "2026-05-21"
+        text: |
+            # --- シークレット ---
+            .env
+            .env.local
+
+            # --- aikata 作業ファイル ---
+            # 既存ディレクトリに対する `aikata init` の提案物（一時的）。
+            /.aikata-proposed/
+
+            # --- AI ツールが生成する成果物 ---
+            # 規範 AGENTS.md から `aikata generate` で再生成可能。コミットしたい場合は、
+            # このブロックの下に `!CLAUDE.md` のような行を書く。
+            CLAUDE.md
+            .cursor/rules/
+            .github/copilot-instructions.md
+            GEMINI.md
+            .windsurfrules
+    AGENTS.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: agent
+            ---
+
+            # samplekata のエージェント指示書
+
+            ## 1. プロジェクト概要
+
+            何を／なぜは [SPEC.md](./SPEC.md) を、技術構造は
+            [ARCHITECTURE.md](./ARCHITECTURE.md) を、用語は
+            [GLOSSARY.md](./GLOSSARY.md) を参照。
+
+            ## 2. 作業を始める前に
+
+            次の順に読む（markdown が自動採番する — `1.` の重複は意図的）:
+
+            1. [README.md](./README.md) — 概要
+            1. **本ファイル (AGENTS.md)** — 運用ルール
+            1. [SPEC.md](./SPEC.md) — 要件
+            1. [ARCHITECTURE.md](./ARCHITECTURE.md) — 技術構造
+            1. [GLOSSARY.md](./GLOSSARY.md) — 用語
+            1. [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) — スタック固有ルール
+            1. [`docs/tasks/current.md`](./docs/tasks/current.md) — 短期の作業状態
+
+            ## 3. ナビゲーション
+
+            | 作業の種類 | まず読むファイル |
+            |---|---|
+            | 新規 widget／画面の実装 | `SPEC.md`, `docs/stacks/flutter.md` |
+            | 状態管理の追加・変更 | `ARCHITECTURE.md`, `docs/stacks/flutter.md` |
+            | バグ修正 | `docs/tasks/current.md`, `test/` 配下の関連テスト |
+            | 設計判断の記録 | `docs/adr/` に新規ファイル。書式は [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) |
+            | 用語の更新 | `GLOSSARY.md` を更新後、旧表記を grep |
+            | 厄介な問題の調査 | まず `docs/troubleshooting.md` |
+
+            ## 4. 厳守ルール
+
+            - **シークレットをコミットしない。** 代わりに `.env.example` のパターンを参照。
+            - **作業の開始時と終了時に [`docs/tasks/current.md`](./docs/tasks/current.md) を更新する。**
+              更新する担当は 1 人（1 つのエージェント）に決める。単独の作業なら自分が担当。
+              担当でない人は、更新してほしい内容を担当に伝える。
+            - **新規コードにはテストを追加する**: widget tests を `test/` 配下に
+              `lib/` と 1:1 で配置。完了宣言前に `flutter test` を必ず実行。
+            - **コミット前に `flutter analyze` を走らせる**。警告 0 が基準。
+            - **null safety を尊重する** — `!` で非 null assertion を黙らせるには、
+              必ず理由を述べたコメントを残す。
+            - **[Conventional Commits](https://www.conventionalcommits.org/) を使う** —
+              種別: feat, fix, docs, style, refactor, test, chore, perf, ci, build。
+            - **コミットに AI 署名を入れない** — ツールではなく変更を記述する。
+            - **設計判断は [`docs/adr/`](./docs/adr/) に ADR として記録する** —
+              書式は [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) に従う。
+            - **新しいドメイン用語が出てきたら [GLOSSARY.md](./GLOSSARY.md) を更新する。**
+
+            ## 5. コンテキストの置き場所
+
+            次の置き場所を混同しないでください。
+
+            | 置き場所 | 寿命 | 用途 |
+            |---|---|---|
+            | `AGENTS.md` | 長期・不変 | 常に守るルール |
+            | `docs/tasks/current.md` | 短期・書き換え可 | 現在進行中の作業状態 |
+            | `docs/adr/` | 永続 | 設計判断とその理由 |
+
+            `docs/tasks/current.md` をバックログやタスク履歴として使わないでください。
+            引き継ぎ前に、永続化すべき情報は適切な置き場所へ移します。
+
+            `Accepted` の ADR は決定の記録で、コードがその通りになっているとは限りません。
+            食い違っていたら、後の ADR と未完了の作業を探します。それでも説明がつかなければ、
+            コードを直すか新しい ADR を書く前に、メンテナーに確認します。
+
+            ## 6. 詰まったとき
+
+            優先順位は次のとおり:
+
+            1. [`docs/troubleshooting.md`](./docs/troubleshooting.md) を確認 — 問題が既知である可能性が高い。
+            2. [`docs/adr/`](./docs/adr/) で過去の設計判断を確認。
+            3. [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) でスタック固有のガイダンスを確認。
+            4. メンテナーに質問し、メンテナーの目に入る場所に書き残す。
+               アーキテクチャ上の重要点を黙って推測しない。
+    ARCHITECTURE.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ARCHITECTURE — どう作るか
+
+            > 本書は samplekata の**作り方**を説明する。
+            > **何を／なぜ**は [SPEC.md](./SPEC.md) を参照。
+            > 個別の判断は [`docs/adr/`](./docs/adr/) に。Flutter 固有規約
+            > （lint、状態管理、build_runner、null safety スタンス）は
+            > [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) に。
+
+            ---
+
+            ## 1. 実装言語とランタイム
+
+            - **Dart** 3.x + **Flutter** 3.x（チャンネル: _TODO — stable | beta_）。
+            - 最低 SDK 制約は `pubspec.yaml` に固定。
+
+            ## 2. リポジトリ構成
+
+            ```
+            samplekata/
+            ├── README.md
+            ├── AGENTS.md
+            ├── SPEC.md
+            ├── ARCHITECTURE.md
+            ├── GLOSSARY.md
+            ├── .gitignore
+            ├── .aikata/
+            │   └── aikata.yaml
+            ├── docs/
+            │   ├── adr/
+            │   │   └── 0001-record-architecture-decisions.md
+            │   ├── stacks/
+            │   │   └── flutter.md
+            │   ├── tasks/
+            │   │   └── current.md
+            │   └── troubleshooting.md
+            ├── lib/
+            │   └── main.dart            # アプリのエントリ、widget tree のルート
+            ├── test/
+            │   └── …                    # lib/ と 1:1
+            ├── pubspec.yaml
+            ├── analysis_options.yaml    # lint（docs/stacks/flutter.md 参照）
+            └── (プラットフォームディレクトリ: ios/, android/, web/, macos/, linux/, windows/)
+            ```
+
+            _TODO: ソースコードのツリーが定まったら拡張する。_
+
+            ## 3. 主要コンポーネント
+
+            _TODO: `lib/` 配下の主要機能フォルダ（画面・ドメインごと）を列挙し、
+            それぞれ 1 段落で説明する。_
+
+            ## 4. データフロー
+
+            _TODO: データがアプリ内をどう流れるかを記述。状態管理（Provider /
+            Riverpod / Bloc / 他）の選択は ADR で確定、根拠は
+            `docs/stacks/flutter.md` に。_
+
+            ## 5. 依存
+
+            _TODO: pub.dev のパッケージをそれぞれ 1 行の採用理由付きで列挙。
+            flutter.dev 公式や長期メンテのパッケージを優先する。
+            標準ライブラリの薄いラッパーは避ける。_
+
+            ## 6. エラー処理とログ
+
+            _TODO: エラーラップの規約（Result / Either / Exception）、
+            クラッシュポリシー、採用するロガーを記述。_
+
+            ## 7. テスト戦略
+
+            - **単体テスト** を `test/` 配下に `lib/` と 1:1 で配置。
+            - **Widget tests** を `lib/` で公開する全カスタム widget に対して用意。
+            - **Golden tests** をピクセルクリティカルな UI に対して用意（`flutter_test` の `matchesGoldenFile`）。
+            - **Integration tests** を `integration_test/` 配下で複数画面フローに対して用意。
+            - CI は `flutter analyze` → `flutter test`（必要に応じて
+              `flutter test integration_test/`）を実行する。
+
+            ## 8. 配布とリリース
+
+            _TODO: 成果物のパッケージ／配布手段を記述（TestFlight / Google Play
+            内部 / Web ホスティング 等）。_
+    GLOSSARY.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # 用語集
+
+            samplekata のドキュメントとソースコード全体で使用する用語。
+            **(domain)** マークはプロジェクト固有の概念。それ以外は業界標準の
+            用語で、人間と LLM 双方の曖昧さを減らすため本書で解釈を固定する。
+
+            > **なぜこのファイルが重要か**: 語彙を一箇所に固定することで、
+            > LLM 出力の翻訳ドリフトを減らし、レビュアーが用語の不整合に
+            > 気付きやすくなる。
+
+            ---
+
+            ## A
+
+            ### ADR — Architecture Decision Record
+
+            ひとつのアーキテクチャ判断と、その文脈・帰結を記録する短い markdown
+            文書。`docs/adr/NNNN-title.md` で保存。書式は
+            [`docs/adr/0001-record-architecture-decisions.md`](./docs/adr/0001-record-architecture-decisions.md)
+            に従う。
+
+            ### agent
+
+            本プロジェクトのドキュメントを読み、コードを生成・編集する
+            LLM ベースのコーディングアシスタント。
+
+            ---
+
+            ## B
+
+            ### BuildContext
+
+            widget tree 上の位置を表すハンドル。継承された widget（テーマ、
+            ナビゲーター、provider など）の検索に使う。`await` の境界をまたいで
+            `BuildContext` を保持するのは安全でない — `await` の後で `mounted`
+            を必ず確認すること。
+
+            ---
+
+            ## C
+
+            ### canonical source（規範ソース）
+
+            ある情報の**唯一の真実の源**。生成物と乖離した場合は規範ソースが
+            勝つ。
+
+            ### Conventional Commits
+
+            コミットメッセージの規約（`<type>(<scope>): <subject>`）。本プロジェクトでは必須。
+            [AGENTS.md](./AGENTS.md) を参照。
+
+            ---
+
+            ## F
+
+            ### frontmatter
+
+            markdown ファイル冒頭の `---` で囲まれた YAML ブロック。本プロジェクト
+            では `project`, `status`, `version`, `updated`, `audience` をクロス
+            ドキュメントのメタデータとして使う。
+
+            ---
+
+            ## N
+
+            ### null safety
+
+            Dart のコンパイル時保証。non-nullable 型は `null` を保持できない。
+            `?` で nullable を表現し、初期化後に non-null が確定する場合は `?` よりも
+            `late` を優先する。`!`（force non-null）は理由を述べたコメント無しでは
+            避ける。
+
+            ---
+
+            ## S
+
+            ### state management
+
+            mutable な状態を widget tree 全体で共有する仕組み。samplekata
+            における選択は ADR で記録し、`docs/stacks/flutter.md` で解説する。
+
+            ---
+
+            ## W
+
+            ### widget
+
+            Flutter UI を構成するブロック。widget はイミュータブルな記述であり、
+            フレームワークが mutable な `Element` / `RenderObject` インスタンスに
+            具体化する。widget 記述ルールは [`docs/stacks/flutter.md`](./docs/stacks/flutter.md)
+            を参照。
+
+            ---
+
+            ## (プロジェクト固有の用語)
+
+            _TODO: samplekata で重要なドメイン用語に置き換える。_
+    README.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # samplekata
+
+            > Flutter プロジェクトである samplekata を一行で説明する文章を記載してください。
+
+            このプロジェクトは
+            [aikata](https://github.com/shigindo-inc/aikata) の `flutter` プリセットで
+            雛形を生成しました。
+
+            ## 最初に読むもの
+
+            | 目的 | ドキュメント |
+            |---|---|
+            | 何を／なぜ | [SPEC.md](./SPEC.md) |
+            | どう作るか（技術） | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+            | 用語 | [GLOSSARY.md](./GLOSSARY.md) |
+            | エージェント運用ルール | [AGENTS.md](./AGENTS.md) |
+            | スタック固有ルール | [docs/stacks/flutter.md](./docs/stacks/flutter.md) |
+
+            ### 設計・決定
+
+            - [`docs/adr/`](./docs/adr/) — Architecture Decision Records。
+
+            ### 運用ノート（頻繁に更新）
+
+            - [`docs/tasks/current.md`](./docs/tasks/current.md) — 現在進行中の作業。
+            - [`docs/troubleshooting.md`](./docs/troubleshooting.md) — 既知の落とし穴。
+
+            ## クイックスタート
+
+            ```bash
+            flutter pub get
+            flutter analyze
+            flutter test
+            flutter run
+            ```
+
+            ## 設定
+
+            aikata 自身の設定は [`.aikata/aikata.yaml`](./.aikata/aikata.yaml) に保存します。
+            samplekata が期待する環境変数は
+            `.env.example` に記述してください。
+
+            ## ライセンス
+
+            (未指定 — 公開前に `LICENSE` ファイルを追加してください)
+    ROADMAP.md:
+        date: "2026-05-21"
+        text: "---\nproject: samplekata\nstatus: draft\nversion: 0.0.1\nupdated: 2026-05-21\naudience: [human, agent]\n---\n\n# ROADMAP — samplekata\n\n> このドキュメントは **samplekata の今後の方向性** を粗い順で\n> 示すもの。 **何を / なぜ** は [SPEC.md](./SPEC.md)、 **どうやって**\n> は [ARCHITECTURE.md](./ARCHITECTURE.md) を参照。\n>\n> 優先度が変わったら本ファイルも更新する。エージェントは現在の重点と\n> 直近の予定を把握するためにここを読む。\n\n---\n\n## このファイルの読み方\n\n- **マイルストーン** はまとめてリリースされる関連作業をくくる単位。\n  確約ではない — 学びに応じて順序は変わる。\n- **ステータス記号**: `✅` 出荷済 / `\U0001F7E1` 進行中 / `⬜` 予定 / `❄️` 保留。\n- マイルストーン内の項目はおおむね優先度順。\n\n---\n\n## v0.1 — 基盤\n\n⬜ _TODO: 最小限の end-to-end な挙動を記述。_\n\n- ⬜ TODO: 最初の機能\n- ⬜ TODO: 二つめの機能\n\n## v0.2 — _TODO: 次のマイルストーン名_\n\n⬜ _TODO: このマイルストーンで何が解放されるか。_\n\n- ⬜ TODO\n\n## v1.0 — 安定版\n\n⬜ _TODO: samplekata における \"安定\" の意味を定義。_\n\n- ⬜ TODO: 公開 API 凍結\n- ⬜ TODO: アップグレードパスのドキュメント化\n\n---\n\n## スコープ外\n\n_TODO: 関連しそうだが意図的に **やらない** ものを列挙。レビュアと\nエージェントが提案を避ける助けになる。_\n\n- _TODO_\n\n---\n\n## 更新方針\n\n- 完了項目は `## 出荷済み` セクションに移すか、`✅` とリリース tag を\n  付与する。\n- マイルストーンの形が変わるときは削除より rename を優先 — 履歴が\n  読めるように。\n- `aikata sync` を時々走らせてテンプレ改善を取り込む。\n"
+    SPEC.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # SPEC — samplekata
+
+            > 本書では samplekata が**何を**するか、**なぜ**そうするかを述べる。
+            > **どう**作るかは [ARCHITECTURE.md](./ARCHITECTURE.md)、用語は
+            > [GLOSSARY.md](./GLOSSARY.md)、Flutter 固有の規約は
+            > [docs/stacks/flutter.md](./docs/stacks/flutter.md) を参照。
+
+            ---
+
+            ## 1. 目的
+
+            ### 1.1 一行サマリ
+
+            > samplekata は _TODO: 一行のプロダクト説明に置き換える_
+
+            ### 1.2 解決したい問題
+
+            _TODO: 解決したい問題を 2〜3 段落で述べる。_
+
+            ### 1.3 解決策
+
+            _TODO: 高レベルで解決方法を述べる。実装詳細は `ARCHITECTURE.md` に。_
+
+            ---
+
+            ## 2. ゴール／非ゴール
+
+            ### 2.1 ゴール（スコープ内）
+
+            - _TODO: アプリがユーザーに提供する主要な成果を列挙_
+
+            ### 2.2 非ゴール（スコープ外）
+
+            - _TODO: スコープクリープ防止のため明示的な非ゴールを列挙_
+
+            ### 2.3 ユーザー
+
+            | 階層 | ペルソナ | ニーズ |
+            |---|---|---|
+            | 主要 | _TODO_ | _TODO_ |
+            | 副次 | _TODO_ | _TODO_ |
+
+            ### 2.4 対応プラットフォーム
+
+            - _TODO: スコープのプラットフォーム（iOS / Android / Web / desktop）と
+              最低 OS バージョンを記載。後からプラットフォームを外すのは高コスト。_
+
+            ---
+
+            ## 3. 機能要件
+
+            _TODO: externally に観測可能なふるまいを列挙。主要画面・フローごとに
+            サブセクションを用意する。_
+
+            ---
+
+            ## 4. 非機能要件
+
+            - **信頼性**: _TODO（クラッシュ率の目標、オフライン挙動）_
+            - **性能**: _TODO（コールドスタート、フレーム予算）_
+            - **アクセシビリティ**: _TODO（Semantics、コントラスト、スクリーンリーダー）_
+            - **可搬性**: _TODO（対応プラットフォーム — §2.4 参照）_
+            - **互換性**: _TODO（最低 Flutter SDK、Dart SDK）_
+
+            ---
+
+            ## 5. 未決定事項
+
+            まだ決まっていない決定事項。解決したものは [`docs/adr/`](./docs/adr/)
+            に移動する。
+
+            - _TODO_
+    docs/adr/0001-record-architecture-decisions.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ADR 0001 — アーキテクチャ判断の記録
+
+            - **Status**: Accepted
+            - **Date**: 2026-05-21
+            - **Deciders**: samplekata maintainers
+
+            ## 文脈
+
+            アーキテクチャ上重要な判断を低摩擦で記録し、
+
+            - 将来のコントリビューター（人・LLM 問わず）が**なぜ**その選択がされたかを理解できる
+            - 判断は廃止されてもその歴史を失わない
+
+            ようにしたい。
+
+            重い決定プロセスは導入を妨げる。`docs/` 配下の自由形式ノートでは
+            発見性が低い。
+
+            ## 決定
+
+            簡易化した Nygard / MADR 風の **Architecture Decision Records (ADR)**
+            を採用する。
+
+            - 1 つの ADR につき 1 件の判断。
+            - 保存先: `docs/adr/NNNN-kebab-title.md`。`NNNN` は単調増加。
+            - 必須 frontmatter キー: `project`, `status`, `version`, `updated`,
+              `audience`。
+            - 本文の必須セクション（順序固定）: **文脈**、**決定**、**帰結**。
+              任意で **代替案**。
+            - `Status` の値: `Proposed`, `Accepted`, `Deprecated`,
+              `Superseded by ADR-NNNN`。
+            - `Accepted` になった ADR は**本文を編集しない**。変更は新しい ADR で
+              supersede する。
+
+            ## 帰結
+
+            **ポジティブ**:
+
+            - 1 件の判断記録に約 10 分。
+            - grep フレンドリー（`Status: Accepted` で現役判断が一覧できる）。
+            - supersede された判断も追跡可能。
+
+            **ネガティブ**:
+
+            - 並行 PR で番号衝突が起きる。緩和策: PR 作者がリベース時に再採番する。
+            - フォルダが単調増加する。フル履歴のためのトレードオフとして受容。
+
+            ## 代替案
+
+            - **単一 `decisions.md` ログ** — モノリシック化しやすく、判断ごとの
+              メタデータが扱いづらい。
+            - **Wiki / 外部システム** — 「ドキュメントはコードと一緒に住む」原則に反する。
+    docs/stacks/flutter.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Flutter — スタック固有ルール
+
+            > samplekata が Flutter プロジェクトであることに由来する規約。
+            > [AGENTS.md](../../AGENTS.md) の不変則に *追加* されるルール。
+            > 衝突した場合は AGENTS.md が勝つ。
+
+            ---
+
+            ## 1. コーディングスタイルと lint
+
+            - `analysis_options.yaml` は最低限 `package:flutter_lints/flutter.yaml`
+              を extends する。プロジェクト固有の追加ルールは同ファイルに 1 行
+              コメントで根拠を添える。
+            - `flutter analyze` は**警告 0** でなければコミットしない。CI が強制する。
+            - `dart format` を使う。CI が format を強制する。
+
+            ## 2. null safety
+
+            - sound null safety（Dart 3+）でビルドする。
+            - `!`（bang 演算子）の使用は避ける。使う場合は、その箇所で値が不変に
+              non-null である理由をインラインコメントで添える。
+
+            ## 3. 状態管理
+
+            _TODO: 採用方式（Provider / Riverpod / Bloc / GetX / 素の
+            `setState`）を記載し、それを決めた ADR にリンクする。ADR 無しで
+            2 つの state-management ライブラリを混用してはならない。_
+
+            ## 4. Widget の書き方
+
+            - **適用できる箇所はすべて const コンストラクタにする。**
+              linter（`prefer_const_constructors`）は ON のまま、黙らせない。
+            - widget は画面境界で先に分割し、その後で繰り返しサブツリーごとに
+              分ける。巨大な `build` メソッドを引き継ぐより、widget に切り出す。
+            - `await` をまたいで `BuildContext` を使う場合: `await` 解決後に必ず
+              `if (!mounted) return;` で確認する。
+            - `StatefulWidget` の外で `setState` を呼ばない。widget の外に出る
+              必要のある状態ロジックは §3 の選択肢に委ねる。
+
+            ## 5. 非同期、isolate、メインスレッド予算
+
+            - 1 フレーム（〜16 ms）以上の停滞を起こす CPU バウンドな処理は
+              `compute` または専用 isolate に逃がす。
+            - 長時間タスクは開始から 1 フレーム以内にノンブロッキングな進捗
+              インジケータを表示する。
+
+            ## 6. Build_runner / コード生成
+
+            - 生成ファイルはソースの隣に置く（`foo.g.dart`, `foo.freezed.dart`）。
+            - _TODO: 生成ファイルをコミットするか gitignore するか決めて記録する。
+              コミットする場合は CI で `dart run build_runner build
+              --delete-conflicting-outputs` を実行し、dirty なら失敗させる。_
+
+            ## 7. テスト
+
+            - regression しそうな所をテストする: 単体テストを `test/` 配下に `lib/` と
+              対応させ、再利用 widget に widget test、視覚的に regression させたくない
+              UI に golden test（golden はプラットフォーム依存 — CI イメージで生成する）、
+              複数画面にまたがるフローに `integration_test/` の integration test。
+            - 作業完了の宣言前に `flutter test`（必要なら
+              `flutter test integration_test/`）を必ず実行。
+
+            ## 8. プラットフォームチャネルとネイティブコード
+
+            - 各プラットフォームチャネルは Dart 側の単一呼び出し元と、対応する
+              ネイティブハンドラを必ずペアで持つ。不一致は無音障害になる。
+            - 各チャネルを `ARCHITECTURE.md` に記録: チャネル名、両端のファイル
+              パス、メッセージスキーマ。
+
+            ## 9. アクセシビリティ
+
+            - 対話的 widget には `Semantics` ラベルを公開し、色だけで情報を伝えず、
+              OS のテキストスケール設定を尊重する（`MediaQuery.textScaler =
+              TextScaler.noScaling` を強制しない）。
+
+            ## 10. プロジェクトレイアウト — 置き場所
+
+            共有値の置き場所を先に決めておくことで、Flutter コードベースで最も
+            頻発する AI 協業のドリフトを防げる: 置き場所の合意が無いために、
+            マジックナンバー・色・余白が各 widget に散らばる、という失敗だ。
+            推奨の置き場所（プロジェクトに合わせて調整してよいが、1 つに決めて
+            一貫させる）:
+
+            - `lib/theme/` — `ThemeData`、カラースキーム、テキストテーマ。
+            - `lib/theme/tokens.dart` — テーマの素となる生のデザイントークン
+              （色・余白・角丸・duration）。新しい色や余白は widget 内に直書き
+              せず、ここに置く。
+            - `lib/constants/` — 非 UI 定数（キー、ルート名、duration、
+              フィーチャーフラグ）。
+
+            aikata はこれらのファイルを生成しない。規約をドキュメントとして共有する
+            ことで、人間と AI エージェントが新しいコードを同じ場所に置く。実体
+            （ディレクトリやファイル）はプロジェクトが最初に必要としたときに、
+            エージェントが本節に従って作成する。
+
+            _TODO: ディレクトリ戦略（feature-first vs layer-first）を確定し、
+            上記と異なる場合は ADR に記録する。デザイントークンの単一の真実源を
+            パッケージ（例: 生成されたトークンファイル）が持つ場合はリンクする。_
+
+            ## 11. 本書を改訂するタイミング
+
+            - 状態管理・ナビゲーション・IO の挙動を大きく変える依存を追加 → セクションを追加。
+            - 単一の ADR に収まらないチーム横断的な好み → ここに追加。
+            - 規定したルールが誤りと判明 → 削除し、コミットメッセージで理由を述べる。
+    docs/tasks/current.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # 現在の作業 — samplekata
+
+            > 本ファイルは、現在進行中の作業のためのエージェントの**短期作業状態**です。
+            > 作業の進行に合わせて自由に書き換えて構いません。
+            >
+            > このディレクトリはタスク履歴、バックログ、プロジェクト管理 DB ではありません。
+            > 現在の作業を再開するために必要な状態だけを残します。
+            > 設計判断は `docs/adr/`、要件は `SPEC.md`、不変ルールは
+            > [AGENTS.md](../../AGENTS.md) に移します。永続化すべき事実や好みは、
+            > 引き継ぎ後もここに残さないでください。
+
+            ---
+
+            ## 状況
+
+            _TODO: 現在進行中の作業を一文で記載_
+
+            ## 次のアクション
+
+            - [ ] _TODO: 直近のアクション_
+            - [ ] _TODO: 成功した場合のフォローアップ_
+
+            ## メモ
+
+            _次セッションに引き継ぎたい文脈（ブロッカー、保留した判断、確認すべき
+            質問など）をここに残す。_
+    docs/troubleshooting.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # トラブルシューティング — samplekata
+
+            > 既知の落とし穴とその解決策。コントリビューター（人・LLM）が
+            > 同じ問題をゼロから解決し直さずに済むように、検索可能な形で蓄積する。
+            > 実際に遭遇し解決した問題のみを追加すること。
+
+            ---
+
+            ## 書式
+
+            各エントリは次の構造に従う:
+
+            ### _症状を短く表すフレーズ_
+
+            **症状**
+
+            > エラーがどう見えるか（実際のメッセージをコピーすると良い）。
+
+            **原因**
+
+            > 回避策の説明ではなく、本当の根本原因。
+
+            **修正**
+
+            > 具体的な手順。説明文より具体コマンドを優先。
+
+            **Updated**: YYYY-MM-DD
+
+            ---
+
+            ## エントリ
+
+            _まだエントリなし。非自明なデバッグを通したときに最初の 1 件を追加する。
+            Flutter でよくある初期入口: pub get の失敗、iOS Pod の不一致、Gradle の
+            JDK 不一致、golden test のプラットフォームドリフト。_

@@ -55,10 +55,10 @@ func (s singleFile) Add(ctx AddContext) error {
 	// Register the rendered path in .aikata/manifest.yaml so the next
 	// `aikata sync` recognises it as an aikata-managed template
 	// (ADR 0014). Done regardless of whether the file was newly
-	// written or skipped: the manifest hash tracks the template's
-	// ancestor bytes, so any on-disk customisation registers as
-	// user-only-edit on the next sync rather than upstream-added.
-	if err := RecordInManifest(ctx.TargetDir, rendered); err != nil {
+	// written or skipped: the manifest records the template, so any
+	// on-disk customisation registers as user-only-edit on the next
+	// sync rather than upstream-added.
+	if err := RecordInManifest(ctx.TargetDir, ctx.Now(), rendered); err != nil {
 		return err
 	}
 	// Schema-v2: flip the corresponding `components.<name>` flag. The
