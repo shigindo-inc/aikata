@@ -97,7 +97,7 @@ _generated: 2026-12-21_
 ├── CONTRIBUTING.md — Contributing to aikata · draft · 2026-06-01 · (external)
 ├── GLOSSARY.md — Glossary · draft · 2026-12-21
 ├── README.md — aikata · draft · 2026-12-21
-├── ROADMAP.md — ROADMAP · draft · 2026-11-27
+├── ROADMAP.md — ROADMAP · draft · 2026-12-21
 ├── SECURITY.md — Security Policy · draft · 2026-05-29 · (external)
 └── SPEC.md — SPEC — What & Why · draft · 2026-12-21
 ```
