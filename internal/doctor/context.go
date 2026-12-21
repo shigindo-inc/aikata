@@ -144,6 +144,7 @@ var claudeCodeRules = contextRules{
 		// The same page also loads these; they are not measured yet,
 		// so the list leaves them out and says so (ADR 0051 確度).
 		"not listed: .claude/CLAUDE.md, .claude/rules/*.md, and the AGENTS.md Claude Code reads when no CLAUDE.md exists",
+		"not counted: user-level files that load in every session (~/.claude/CLAUDE.md and its imports, ~/.claude/rules, and the auto memory index)",
 	},
 }
 
@@ -170,6 +171,7 @@ var codexRules = contextRules{
 	notes: []string{
 		"that Codex never reads above the repository root is an inference; its docs do not say",
 		"project_doc_fallback_filenames and project_doc_max_bytes from your Codex config are not read; defaults assumed",
+		"not counted: the user-level ~/.codex/AGENTS.md or AGENTS.override.md, which loads in every session",
 	},
 }
 

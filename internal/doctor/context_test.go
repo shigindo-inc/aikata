@@ -705,3 +705,41 @@ func TestFormatContext_Text(t *testing.T) {
 		}
 	}
 }
+
+// TestInspectContext_UserLevelFilesNotedNotRead: user-level files load in
+// every session, so the report says it leaves them out, and it must not
+// read them (ADR 0051).
+func TestInspectContext_UserLevelFilesNotedNotRead(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	project := t.TempDir()
+	for path, body := range map[string]string{
+		filepath.Join(home, ".claude", "CLAUDE.md"): "user rules\n",
+		filepath.Join(home, ".codex", "AGENTS.md"):  "user rules\n",
+		filepath.Join(project, "AGENTS.md"):         "project rules\n",
+		filepath.Join(project, "CLAUDE.md"):         "@AGENTS.md\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report, err := InspectContext(project, []string{"claude", "codex"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for tool, want := range map[string]string{"claude": "~/.claude/CLAUDE.md", "codex": "~/.codex/AGENTS.md"} {
+		tc := toolByName(t, report, tool)
+		if notes := strings.Join(tc.Notes, "\n"); !strings.Contains(notes, "not counted") || !strings.Contains(notes, want) {
+			t.Errorf("%s notes do not say that %s is left out: %q", tool, want, notes)
+		}
+		for _, f := range tc.Files {
+			if strings.Contains(f.Path, ".claude") || strings.Contains(f.Path, ".codex") {
+				t.Errorf("%s lists the user-level file %s", tool, f.Path)
+			}
+		}
+	}
+}
