@@ -77,6 +77,10 @@ type Options struct {
 	// enabled guide is rendered into the upstream tree and classified
 	// like any other aikata-managed document instead of upstream-removed.
 	Workflows []string
+	// GitMode shapes the git workflow guide (ADR 0053). Like Workflows it
+	// comes from `.aikata/aikata.yaml`; empty renders the guide without a
+	// mode section.
+	GitMode config.GitMode
 	// AITools lists the AI-tool identifiers the project enables in its
 	// initial `.aikata/aikata.yaml`. Empty defaults to `["claude"]` for
 	// backward compatibility with v0.2 init behaviour.
@@ -272,7 +276,7 @@ func renderInto(opts Options) (map[string]string, error) {
 	// enabled domain renders docs/workflows/<domain>.md via the same
 	// helper `aikata enable workflow` uses.
 	for _, domain := range opts.Workflows {
-		wf, err := components.RenderWorkflowGuide(domain, sfp)
+		wf, err := components.RenderWorkflowGuide(domain, opts.GitMode, sfp)
 		if err != nil {
 			return nil, fmt.Errorf("scaffold: %w", err)
 		}

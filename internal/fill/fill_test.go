@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/shigindo-inc/aikata/internal/config"
@@ -158,5 +159,25 @@ func TestFill_RestoresDeletedDocInManagedProject(t *testing.T) {
 	// An untouched file is byte-identical to before.
 	if after, err := os.ReadFile(filepath.Join(tmp, "SPEC.md")); err != nil || string(after) != string(before) {
 		t.Errorf("SPEC.md must be left untouched; err=%v", err)
+	}
+}
+
+// TestFill_RestoresGitGuideInDeclaredMode covers the fill half of ADR
+// 0053: a missing guide comes back in the mode aikata.yaml declares.
+func TestFill_RestoresGitGuideInDeclaredMode(t *testing.T) {
+	tmp := t.TempDir()
+	cfg := config.Default("demo", "en")
+	cfg.Workflows = []string{config.GitWorkflow}
+	cfg.Git.Mode = config.GitModeWorktree
+	if err := config.Save(tmp, cfg); err != nil {
+		t.Fatal(err)
+	}
+	run(t, tmp)
+	body, err := os.ReadFile(filepath.Join(tmp, "docs", "workflows", "git.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), "`git.mode: worktree`") {
+		t.Errorf("guide should follow the declared mode; got:\n%s", body)
 	}
 }

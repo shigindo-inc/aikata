@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-08-14
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -138,6 +138,15 @@ as Obsidian Properties without harming non-Obsidian users (ADR 0003).
 The command that produces AI-tool-facing artifacts (`CLAUDE.md`,
 `.cursor/rules/*.mdc`, `.github/copilot-instructions.md`, …) from the
 canonical documents. The output of `generate` is **lossy** and disposable.
+
+### git mode — `git.mode`
+
+The most a project's git workflow allows, declared in
+`.aikata/aikata.yaml`: `direct` (commit on and push to the base branch),
+`branch` (changes land through a PR), or `worktree` (as `branch`, and
+commits are made only in linked worktrees). Each mode allows everything
+the next one allows. It is a declaration, not enforcement. Defined by
+[ADR 0053](./docs/adr/0053-git-workflow-mode.md).
 
 ### golden test
 

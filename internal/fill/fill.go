@@ -285,6 +285,7 @@ func resolvePlan(root string) (scaffold.Options, bool, error) {
 		}
 		opts.Stacks = append([]string(nil), cfg.Stacks...)
 		opts.Workflows = append([]string(nil), cfg.Workflows...)
+		opts.GitMode = cfg.Git.Mode
 		opts.AITools = append([]string(nil), cfg.AITools...)
 		opts.WithMemory = cfg.Components.Memory
 		opts.WithUI = cfg.Components.UI

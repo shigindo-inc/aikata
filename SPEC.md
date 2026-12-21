@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-11-21
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -186,7 +186,10 @@ The pre-v0.7.1 `aikata add` parent was removed without an alias.
 - A stack (`enable stack flutter`) and an AI-tool target
   (`enable ai-tool cursor`).
 - The monorepo layout (`enable monorepo`) and a workflow guide
-  (`enable workflow git`).
+  (`enable workflow git`). `enable workflow git --mode
+  <direct|branch|worktree>` also records `git.mode`, the most the
+  project's git workflow allows
+  ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 
 Each leaf renders its files, records them in `.aikata/manifest.yaml`, and
 flips the matching `components.*` flag or appends to the

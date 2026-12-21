@@ -49,6 +49,7 @@ const (
 //   - Lang — "en" / "ja"; empty defaults to "en"
 //   - Clock — time source for template helpers; nil = time.Now
 //   - Args — positional arguments after `aikata add <name>`
+//   - GitMode — `enable workflow git --mode`; empty when the flag is omitted
 //   - DryRun — print plan to Stdout without writing
 //   - Stdout / Stderr — message sinks; nil falls back to os.Stdout / os.Stderr
 type AddContext struct {
@@ -57,6 +58,7 @@ type AddContext struct {
 	Lang        string
 	Clock       templates.Clock
 	Args        []string
+	GitMode     config.GitMode
 	DryRun      bool
 	Stdout      io.Writer
 	Stderr      io.Writer

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,5 +69,47 @@ func TestEnableWorkflow_UnknownDomain(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "unknown workflow") {
 		t.Errorf("error should name the unknown workflow; got %v", err)
+	}
+}
+
+func TestEnableWorkflowGit_ModeFlag(t *testing.T) {
+	root := t.TempDir()
+	writeAikataYamlV2(t, root, "tester")
+	if _, _, err := runEnableFromRoot(t, root, "workflow", "git", "--mode", "worktree"); err != nil {
+		t.Fatalf("enable workflow git --mode worktree: %v", err)
+	}
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Git.Mode != config.GitModeWorktree {
+		t.Errorf("git.mode = %q, want worktree", cfg.Git.Mode)
+	}
+}
+
+func TestEnableWorkflowGit_BadModeIsUserError(t *testing.T) {
+	for _, mode := range []string{"trunk", ""} {
+		root := t.TempDir()
+		writeAikataYamlV2(t, root, "tester")
+		_, _, err := runEnableFromRoot(t, root, "workflow", "git", "--mode", mode)
+		var exit *ExitError
+		if !errors.As(err, &exit) || exit.Code != 2 {
+			t.Errorf("--mode %q: err = %v, want exit code 2", mode, err)
+			continue
+		}
+		if !strings.Contains(err.Error(), "direct, branch, worktree") {
+			t.Errorf("--mode %q: error should list the known modes; got %v", mode, err)
+		}
+		if _, statErr := os.Stat(filepath.Join(root, "docs")); !os.IsNotExist(statErr) {
+			t.Errorf("--mode %q: a refused flag must write nothing", mode)
+		}
+	}
+}
+
+func TestEnable_ModeFlagOnlyOnWorkflow(t *testing.T) {
+	root := t.TempDir()
+	writeAikataYamlV2(t, root, "tester")
+	if _, _, err := runEnableFromRoot(t, root, "memory", "--mode", "direct"); err == nil {
+		t.Error("--mode should be unknown to other capabilities")
 	}
 }

@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-11-21
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
@@ -215,6 +215,8 @@ the repository layout in §2 is the **producer**.
 - **`docs/workflows/<domain>.md`** — opt-in collaboration policy; the full
   policy lives here while `AGENTS.md` carries only a pointer
   ([ADR 0026](./docs/adr/0026-workflow-guides-as-opt-in-collaboration-docs.md)).
+  `git.md` renders the rules of the declared `git.mode`
+  ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 - **`docs/design/*.md`** — one-off brand-exploration scaffolds from
   `new app-icon` / `new mascot`; authored once, not regenerated or synced
   ([ADR 0031](./docs/adr/0031-brand-exploration-documents-as-one-off-artifacts.md)).
@@ -326,6 +328,11 @@ workflows:                       # Empty/absent = no workflow guides.
                                  # List axis like stacks / ai_tools, not a
                                  # components: boolean. Enable via
                                  # `aikata enable workflow <domain>`.
+
+git:                             # Optional; requires `git` in workflows.
+    mode: branch                 # direct | branch | worktree (ADR 0053).
+                                 # A declaration, not enforcement. Unknown
+                                 # or missing mode → error.
 
 components:                      # Schema-v2 explicit template-scope flags.
   memory: false                  # See ADR 0016. All default false.

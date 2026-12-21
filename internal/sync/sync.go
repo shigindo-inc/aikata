@@ -246,6 +246,7 @@ func Run(opts Options) (RunResult, error) {
 		Lang:          lang,
 		Stacks:        stacks,
 		Workflows:     workflows,
+		GitMode:       cfg.Git.Mode,
 		AITools:       append([]string(nil), cfg.AITools...),
 		WithMemory:    withFlags.WithMemory,
 		WithUI:        withFlags.WithUI,
