@@ -150,9 +150,13 @@ pushed. At tag time:
 4. **Agent distribution archives** — run
    `scripts/package-distribution-assets.sh`. The generated `.tar.gz`
    files are ignored locally and attached by GoReleaser.
-5. **Binary version** — nothing to edit; `git describe` picks up the new
+5. **CI install pin** — set `AIKATA_VERSION` in
+   `.github/workflows/ci.yml` to the newest published release, which is the
+   one before X.Y.Z: the X.Y.Z assets do not exist yet. CI fails when the
+   pin is older than that.
+6. **Binary version** — nothing to edit; `git describe` picks up the new
    tag automatically once it is pushed.
-6. **Tag & push** — `git tag vX.Y.Z && git push --tags`; GoReleaser does
+7. **Tag & push** — `git tag vX.Y.Z && git push --tags`; GoReleaser does
    the rest (signed checksums, SBOMs, multi-arch archives).
 
 ---
