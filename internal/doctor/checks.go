@@ -187,12 +187,14 @@ func adrStatusIssues(rel string, body []byte) []Issue {
 			Message: "ADR has no status line (expected `**Status**: <decision>` in the body)",
 		})
 	}
-	if hasLine && strings.HasPrefix(strings.ToLower(status.Raw), "deprecated") &&
+	// A decision can end without a successor, for example when its feature
+	// is removed. The status line must then say why.
+	if hasLine && strings.HasPrefix(strings.ToLower(status.Raw), "deprecated") && !status.HasReason() &&
 		!strings.Contains(string(body), "Replaced by") &&
 		!strings.Contains(string(body), "Superseded by") {
 		issues = append(issues, Issue{
 			Level: LevelError, File: rel, Line: status.Line,
-			Message: "Deprecated ADR must reference Replaced by / Superseded by ADR-NNNN",
+			Message: "Deprecated ADR must reference Replaced by / Superseded by ADR-NNNN, or give the reason on its status line",
 		})
 	}
 	return issues

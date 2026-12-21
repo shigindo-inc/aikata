@@ -192,6 +192,10 @@ mkdir -p ~/.claude/plugins/aikata
 cp -r dist/claude-code/plugin/* ~/.claude/plugins/aikata/
 ```
 
+Copying does not delete files. If a copied install from v0.17.0 or older
+is there, remove its commands, which would keep hiding the skills:
+`rm -r ~/.claude/plugins/aikata/commands`.
+
 ## Claude Code standalone skills (without the plugin)
 
 For users who want the skills without installing the plugin, copy the

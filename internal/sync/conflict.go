@@ -47,7 +47,8 @@ func acceptConflicts(opts Options, manifest config.Manifest, hashes map[string]s
 		if file.Status == StatusConflict && marked == nil {
 			return RunResult{}, fmt.Errorf("cannot accept %q: remove the remaining sync conflict markers first", raw)
 		}
-		if file.Status != StatusConflict {
+		// Taking the template's side resolves the conflict into a match.
+		if file.Status != StatusConflict && file.Status != StatusBothMatch {
 			return RunResult{}, fmt.Errorf("cannot accept %q: no divergent resolution for the selected templates; run ordinary sync for clean paths", raw)
 		}
 		accepted[path] = config.HashContent([]byte(body))

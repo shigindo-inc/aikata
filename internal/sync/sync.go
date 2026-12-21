@@ -15,8 +15,11 @@
 //     `|||||||`, `=======`, `>>>>>>>`) are written back to the file
 //     for the user to resolve. v0.5 wraps the whole file content;
 //     line-level merge is a v0.5.x follow-up.
-//   - On a clean (zero-conflict) run, the manifest is regenerated so
-//     the next sync uses the just-applied state as the ancestor.
+//   - The manifest is then regenerated so the next sync uses the
+//     just-applied state as the ancestor. A conflicted file keeps its
+//     old entry until its resolution is accepted (ADR 0054).
+//   - A template that differs from its manifest entry only by the date
+//     it was rendered on counts as unchanged (ADR 0054).
 //
 // `aikata generate` artifacts (`CLAUDE.md`, `.cursor/rules/main.mdc`,
 // …) are explicitly out of scope here — see ADR 0011 D1.
@@ -30,13 +33,16 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/glob"
 	"github.com/shigindo-inc/aikata/internal/managed"
 	"github.com/shigindo-inc/aikata/internal/scaffold"
+	"github.com/shigindo-inc/aikata/internal/templates"
 )
 
 // Status enumerates the per-file outcome of one sync run. Values
@@ -124,8 +130,10 @@ type Options struct {
 	// AcceptConflicts advances the upstream baseline for the named, manually
 	// resolved files without writing project documents.
 	AcceptConflicts []string
-	Stdout          io.Writer
-	Stderr          io.Writer
+	// Clock is the time source for template dates; nil = time.Now.
+	Clock  templates.Clock
+	Stdout io.Writer
+	Stderr io.Writer
 
 	OverridePreset       *string
 	OverrideLang         *string
@@ -175,6 +183,10 @@ func Run(opts Options) (RunResult, error) {
 	}
 	if opts.Stderr == nil {
 		opts.Stderr = os.Stderr
+	}
+
+	if opts.Clock == nil {
+		opts.Clock = time.Now
 	}
 
 	// Per ADR 0011 D3, sync owns the schema migration: read via
@@ -240,18 +252,15 @@ func Run(opts Options) (RunResult, error) {
 	})
 	plan.TargetDir = opts.Root // not read or written by Render
 	plan.Stdout = opts.Stderr  // route any fallback notice to stderr
-	upstream, err := scaffold.Render(plan)
+	today := opts.Clock()
+	upstream, err := renderOn(plan, today)
 	if err != nil {
 		return RunResult{}, fmt.Errorf("sync: render upstream: %w", err)
 	}
-
-	// The freshly built manifest comes back inside `upstream`; pull
-	// it out so it doesn't get treated like a template-derived file
-	// in the merge. We regenerate it after the merge succeeds.
-	manifestRel := config.PrimaryDir + "/" + config.ManifestFilename
-	configRel := config.PrimaryDir + "/" + config.Filename
-	delete(upstream, manifestRel)
-	delete(upstream, configRel)
+	// The config and the manifest are rendered too, but they are not
+	// template-derived documents and take no part in the merge.
+	delete(upstream, config.PrimaryDir+"/"+config.ManifestFilename)
+	delete(upstream, config.PrimaryDir+"/"+config.Filename)
 
 	// User-owned paths (ADR 0025 D2): a path matching `sync.own` is
 	// never rendered-compared, conflict-markered, overwritten, or
@@ -266,7 +275,7 @@ func Run(opts Options) (RunResult, error) {
 	if opts.Reseed {
 		var result RunResult
 		if !opts.DryRun {
-			if err := saveManifestFromUpstream(opts.Root, plan.Preset, plan.Lang, upstream, isOwned); err != nil {
+			if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, nil); err != nil {
 				return RunResult{}, err
 			}
 		}
@@ -293,7 +302,7 @@ func Run(opts Options) (RunResult, error) {
 	if !manifestPresent {
 		var result RunResult
 		if !opts.DryRun {
-			if err := saveManifestFromUpstream(opts.Root, plan.Preset, plan.Lang, upstream, isOwned); err != nil {
+			if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, nil); err != nil {
 				return RunResult{}, err
 			}
 		}
@@ -321,6 +330,14 @@ func Run(opts Options) (RunResult, error) {
 		ancestorHash[f.Path] = f.SHA256
 	}
 
+	onDisk, err := hashOnDisk(opts.Root, upstream, isOwned)
+	if err != nil {
+		return RunResult{}, fmt.Errorf("sync: %w", err)
+	}
+	if err := restoreEarlierRenderings(upstream, ancestorHash, onDisk, plan, today); err != nil {
+		return RunResult{}, fmt.Errorf("sync: %w", err)
+	}
+
 	if len(opts.AcceptConflicts) > 0 {
 		return acceptConflicts(opts, ancestor, ancestorHash, upstream, isOwned)
 	}
@@ -341,9 +358,10 @@ func Run(opts Options) (RunResult, error) {
 	sort.Strings(sortedPaths)
 
 	var result RunResult
-	// Track the post-merge content so we can rebuild the manifest if
-	// the run completes cleanly.
 	merged := make(map[string]string, len(upstream))
+	// conflicted maps each conflicted path to its old manifest hash
+	// ("" when it had none).
+	conflicted := make(map[string]string)
 	for _, path := range sortedPaths {
 		// Owned paths bypass the 3-way merge entirely (ADR 0025 D2).
 		if isOwned(path) {
@@ -359,6 +377,7 @@ func Run(opts Options) (RunResult, error) {
 		switch fileResult.Status {
 		case StatusConflict:
 			result.Conflicts++
+			conflicted[path] = ancestorHash[path]
 		case StatusUpstreamApplied, StatusUpstreamAdded:
 			result.Applied++
 		default:
@@ -385,9 +404,10 @@ func Run(opts Options) (RunResult, error) {
 		}
 	}
 
-	// Regenerate the manifest only when the run is conflict-free —
-	// otherwise the ancestor would jump past the in-progress
-	// resolution and confuse the next sync.
+	// A conflicted file keeps its old entry: advancing it would jump
+	// past the in-progress resolution. Every other file is recorded even
+	// when some conflict, or the next template change would meet a stale
+	// ancestor and conflict in a file the user never edited (ADR 0054).
 	//
 	// ADR 0025 D1: the new ancestor is the in-memory *upstream*
 	// rendering, NOT a re-read of the post-merge on-disk bytes. This
@@ -399,13 +419,12 @@ func Run(opts Options) (RunResult, error) {
 	// next run. Recording the upstream rendering for a `user-deleted`
 	// path also keeps its manifest entry, so a respected deletion is
 	// not silently re-created (ADR 0019).
-	if result.Conflicts == 0 {
-		if err := saveManifestFromUpstream(opts.Root, plan.Preset, plan.Lang, upstream, isOwned); err != nil {
-			return result, err
-		}
-	} else {
+	if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, conflicted); err != nil {
+		return result, err
+	}
+	if result.Conflicts > 0 {
 		result.Notes = append(result.Notes,
-			"Manifest not updated because conflicts remain. Remove the markers and use `aikata sync --accept-conflict <path>` to record each resolution.")
+			"Conflicted files keep their old manifest entry. Remove the markers and use `aikata sync --accept-conflict <path>` to record each resolution.")
 	}
 
 	return result, nil
@@ -413,19 +432,23 @@ func Run(opts Options) (RunResult, error) {
 
 // saveManifestFromUpstream writes `.aikata/manifest.yaml` from the
 // in-memory upstream rendering — the single ancestor-choice principle
-// shared by rebaseline, --reseed, and the post-clean-run regeneration
-// (ADR 0025 D1). Owned paths (ADR 0025 D2) and the config / manifest
-// files themselves are excluded from the recorded set.
-func saveManifestFromUpstream(root, preset, lang string, upstream map[string]string, isOwned func(string) bool) error {
-	manifestRel := config.PrimaryDir + "/" + config.ManifestFilename
-	configRel := config.PrimaryDir + "/" + config.Filename
-	excludes := []string{manifestRel, configRel}
+// shared by rebaseline, --reseed, and the regeneration after a merge
+// (ADR 0025 D1). Owned paths (ADR 0025 D2) are left out. A path in
+// conflicted keeps the hash given there, or stays out when that is "".
+func saveManifestFromUpstream(root string, plan scaffold.Options, upstream map[string]string, isOwned func(string) bool, conflicted map[string]string) error {
+	var excludes []string
 	for path := range upstream {
-		if isOwned(path) {
+		if _, conflict := conflicted[path]; conflict || isOwned(path) {
 			excludes = append(excludes, path)
 		}
 	}
-	newManifest := config.BuildManifest(preset, lang, upstream, excludes)
+	newManifest := config.BuildManifest(plan.Preset, plan.Lang, upstream, excludes)
+	for path, hash := range conflicted {
+		if hash != "" {
+			newManifest.Files = append(newManifest.Files, config.ManifestFile{Path: path, SHA256: hash})
+		}
+	}
+	slices.SortFunc(newManifest.Files, func(a, b config.ManifestFile) int { return strings.Compare(a.Path, b.Path) })
 	if err := config.SaveManifest(root, newManifest); err != nil {
 		return fmt.Errorf("sync: save manifest: %w", err)
 	}

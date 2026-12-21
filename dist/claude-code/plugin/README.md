@@ -50,6 +50,10 @@ cp -r dist/claude-code/plugin/* dist/claude-code/plugin/.claude-plugin ~/.claude
 Inspect the unpacked tree (no autoexec) before enabling. To update an
 existing install: `/plugin marketplace update aikata` then reinstall.
 
+Copying does not delete files. If a copied install from v0.17.0 or older
+is there, remove its commands, which would keep hiding the skills:
+`rm -r ~/.claude/plugins/aikata/commands`.
+
 ## Marketplace listing (deferred)
 
 Publishing to the upstream Claude Code plugin marketplace is gated on the
@@ -59,8 +63,8 @@ above is the supported path today.
 ## Relationship to the standalone skills
 
 The standalone skills under `dist/claude-code/skill/` are the same six
-skills without the plugin around them. Both forms ship byte-identical content from the
-canonical sources at `dist/universal-skill/<skill>/SKILL.md`
+skills without the plugin around them. Both forms ship byte-identical
+content from the canonical sources at `dist/universal-skill/<skill>/SKILL.md`
 (`internal/repolint/distribution_test.go` asserts this); do not edit the
 plugin copies directly. See ADR 0040, ADR 0041, and ADR 0055 for the copy
 boundary, the directory-skill layout, and the entry points.
