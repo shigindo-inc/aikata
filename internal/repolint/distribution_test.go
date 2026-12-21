@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,44 +77,56 @@ func TestClaudePluginSkillsAreAutoDiscoverable(t *testing.T) {
 	}
 }
 
-// pluginWrapperCommands are the thin Claude Code command wrappers
-// reintroduced in v0.12.0 (ADR 0043 D2). Each immediately invokes its
-// backing skill; track-context has no wrapper by design (ADR 0043 D4).
-var pluginWrapperCommands = []string{"manage-docs", "refresh-docs", "migrate-structure"}
+// userInvocableSkills are the skills a user starts by name, as
+// `/aikata:<name>` in the Claude Code plugin. The others only fire when
+// their description matches the work at hand (ADR 0055).
+var userInvocableSkills = []string{"manage-docs", "refresh-docs", "migrate-structure"}
 
-// TestClaudePluginHasCommands guards the command-wrapper surface (ADR 0043,
-// reversing ADR 0041 D1): the Claude Code plugin reintroduces thin slash
-// commands for manage-docs and refresh-docs, auto-discovered from
-// `commands/*.md`. The commands are NOT declared in the manifest (ADR 0043
-// D2 / ADR 0041 D3 keep it metadata-only), and the non-standard
-// `components` key stays forbidden.
-func TestClaudePluginHasCommands(t *testing.T) {
+func TestSkillUserInvocable(t *testing.T) {
 	root := repoRoot(t)
-	pluginDir := filepath.Join(root, "dist", "claude-code", "plugin")
-
-	for _, cmd := range pluginWrapperCommands {
-		mustExistFile(t, filepath.Join(pluginDir, "commands", cmd+".md"))
+	for _, skill := range firstPartySkills {
+		path := "dist/universal-skill/" + skill + "/SKILL.md"
+		body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		parts := strings.SplitN(string(body), "---\n", 3)
+		if len(parts) != 3 {
+			t.Fatalf("%s has no frontmatter", path)
+		}
+		var fm struct {
+			UserInvocable *bool `yaml:"user-invocable"`
+		}
+		if err := yaml.Unmarshal([]byte(parts[1]), &fm); err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		got := fm.UserInvocable == nil || *fm.UserInvocable
+		if want := slices.Contains(userInvocableSkills, skill); got != want {
+			t.Errorf("%s: user-invocable = %v, want %v (ADR 0055)", path, got, want)
+		}
 	}
+}
 
-	// track-context is skill-only: it fires by description-match and is not
-	// a user-triggered command (ADR 0043 D4).
-	if _, err := os.Stat(filepath.Join(pluginDir, "commands", "track-context.md")); err == nil {
-		t.Errorf("dist/claude-code/plugin/commands/track-context.md exists; track-context ships skill-only (ADR 0043 D4)")
+// TestClaudePluginCommandsDoNotShadowSkills: Claude Code resolves
+// `aikata:<name>` to the command when a command and a skill share a name,
+// even for a Skill tool call, so the skill's instructions never load
+// (ADR 0055).
+func TestClaudePluginCommandsDoNotShadowSkills(t *testing.T) {
+	pluginDir := filepath.Join(repoRoot(t), "dist", "claude-code", "plugin")
+	for _, skill := range firstPartySkills {
+		if _, err := os.Stat(filepath.Join(pluginDir, "commands", skill+".md")); err == nil {
+			t.Errorf("dist/claude-code/plugin/commands/%s.md hides the skill of the same name (ADR 0055)", skill)
+		}
 	}
+}
 
-	// model-feature is likewise skill-only: it fires by description-match
-	// and is not a user-triggered command (ADR 0047 D4).
-	if _, err := os.Stat(filepath.Join(pluginDir, "commands", "model-feature.md")); err == nil {
-		t.Errorf("dist/claude-code/plugin/commands/model-feature.md exists; model-feature ships skill-only (ADR 0047 D4)")
-	}
-
+func TestClaudePluginManifestIsMetadataOnly(t *testing.T) {
 	var manifest map[string]any
-	readJSON(t, filepath.Join(pluginDir, ".claude-plugin", "plugin.json"), &manifest)
-	if _, ok := manifest["commands"]; ok {
-		t.Errorf("Claude plugin manifest declares `commands`; commands are auto-discovered, not declared (ADR 0043 D2)")
-	}
-	if _, ok := manifest["components"]; ok {
-		t.Errorf("Claude plugin manifest uses non-standard `components`; use auto-discovery (ADR 0041)")
+	readJSON(t, filepath.Join(repoRoot(t), "dist", "claude-code", "plugin", ".claude-plugin", "plugin.json"), &manifest)
+	for _, key := range []string{"commands", "components"} {
+		if _, ok := manifest[key]; ok {
+			t.Errorf("Claude plugin manifest declares `%s`; use auto-discovery (ADR 0041)", key)
+		}
 	}
 }
 

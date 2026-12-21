@@ -30,6 +30,11 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- Claude Code plugin: `/aikata:manage-docs`, `/aikata:refresh-docs`, and
+  `/aikata:migrate-structure` load their skill again. A command of the same
+  name hid each skill, so the agent got a one-line pointer instead of the
+  instructions. The commands are gone and the names stay the same
+  ([ADR 0055](./docs/adr/0055-skills-are-the-plugin-entry-points.md)).
 - Running `aikata enable` or `aikata fill` before `aikata sync` no longer
   hides a pending template change. Both used to record the new template as
   the baseline of a file they left untouched, so sync kept the old text as

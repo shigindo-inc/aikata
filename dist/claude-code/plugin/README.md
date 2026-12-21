@@ -2,38 +2,33 @@
 project: aikata
 status: draft
 version: 0.12.0
-updated: 2026-06-09
+updated: 2026-12-21
 audience: [human, agent]
 ---
 
 # aikata — Claude Code Plugin
 
-This directory holds the Claude Code plugin. It bundles **four** skills
-with capability names plus thin slash-command wrappers (ADR 0043,
-ADR 0046): `manage-docs` (CLI invocation guidance), `track-context` (the
-in-repo context-maintenance loop), `refresh-docs` (bring a repo up to the
-latest aikata), and `migrate-structure` (relocate off-structure docs into
-the recommended layout). The commands `/aikata:manage-docs`,
-`/aikata:refresh-docs`, and `/aikata:migrate-structure` appear in the `/`
-menu; the skills are `user-invocable: false` so they do not double-list.
-`track-context` has no command and loads automatically when relevant.
+This directory holds the Claude Code plugin. It bundles **six** skills.
+`/aikata:manage-docs`, `/aikata:refresh-docs`, and
+`/aikata:migrate-structure` appear in the `/` menu. `track-context`,
+`model-feature`, and `adr-inventory` are `user-invocable: false` and load
+automatically when relevant. The plugin has no commands, because a command
+hides a skill of the same name (ADR 0055).
 
 ## What ships in this plugin
 
 | Component | Source | Purpose |
 |---|---|---|
-| `.claude-plugin/plugin.json` | — | Plugin manifest (metadata only; skills + commands auto-discover) |
-| `commands/manage-docs.md` | — | Thin wrapper → invokes the `manage-docs` skill |
-| `commands/refresh-docs.md` | — | Thin wrapper → invokes the `refresh-docs` skill |
-| `commands/migrate-structure.md` | — | Thin wrapper → invokes the `migrate-structure` skill |
+| `.claude-plugin/plugin.json` | — | Plugin manifest (metadata only; skills auto-discover) |
 | `skills/manage-docs/SKILL.md` | mirrors `dist/universal-skill/manage-docs/SKILL.md` | "When and how to call the aikata CLI" |
 | `skills/track-context/SKILL.md` | mirrors `dist/universal-skill/track-context/SKILL.md` | "Operating loop inside an aikata repo" |
 | `skills/refresh-docs/SKILL.md` | mirrors `dist/universal-skill/refresh-docs/SKILL.md` | "Bring the repo's docs up to the latest aikata" |
 | `skills/migrate-structure/SKILL.md` | mirrors `dist/universal-skill/migrate-structure/SKILL.md` | "Relocate off-structure docs into the recommended layout" |
+| `skills/model-feature/SKILL.md` | mirrors `dist/universal-skill/model-feature/SKILL.md` | "Design one feature, from use case to hand-off" |
+| `skills/adr-inventory/SKILL.md` | mirrors `dist/universal-skill/adr-inventory/SKILL.md` | "Take stock of the ADRs that still apply" |
 
-Skills are auto-discovered from the `skills/<name>/SKILL.md` directories
-and commands from `commands/*.md`; the manifest carries only metadata (no
-`commands` key — `claude plugin validate` passes).
+Skills are auto-discovered from the `skills/<name>/SKILL.md` directories;
+the manifest carries only metadata (`claude plugin validate` passes).
 
 ## Install
 
@@ -63,14 +58,12 @@ above is the supported path today.
 
 ## Relationship to the standalone skills
 
-The standalone skills under `dist/claude-code/skill/`
-(`manage-docs/SKILL.md`, `track-context/SKILL.md`,
-`refresh-docs/SKILL.md`, `migrate-structure/SKILL.md`) are the same four
-skills without the plugin wrapper or commands. Both forms ship byte-identical content from the
+The standalone skills under `dist/claude-code/skill/` are the same six
+skills without the plugin around them. Both forms ship byte-identical content from the
 canonical sources at `dist/universal-skill/<skill>/SKILL.md`
 (`internal/repolint/distribution_test.go` asserts this); do not edit the
-plugin copies directly. See ADR 0040, ADR 0041, and ADR 0043 for the copy
-boundary, the directory-skill layout, and the command-wrapper surface.
+plugin copies directly. See ADR 0040, ADR 0041, and ADR 0055 for the copy
+boundary, the directory-skill layout, and the entry points.
 
 ## Versioning
 

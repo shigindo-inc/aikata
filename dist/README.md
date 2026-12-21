@@ -4,9 +4,8 @@ Shippable artifacts that ride alongside the aikata binary. Files here
 are **not** compiled into the binary; the release workflow attaches
 them as plain assets so users can copy them where they belong.
 
-The first-party skill surface is **six** skills, named by capability with
-thin Claude Code plugin command wrappers (ADR 0043, ADR 0046, ADR 0047,
-ADR 0052):
+The first-party skill surface is **six** skills, named by capability
+(ADR 0043, ADR 0046, ADR 0047, ADR 0052):
 
 - **`manage-docs`** — when and how to invoke the aikata CLI (`init`,
   `fill`, `generate`, `doctor`, `sync`, `enable`, `new`, `map`) and how to
@@ -31,21 +30,12 @@ ADR 0052):
   the architecture document, and proposes where the rules `AGENTS.md`
   restates belong; it writes nothing without approval (ADR 0052).
 
-Every `SKILL.md` carries `user-invocable: false` in its frontmatter. In
-the Claude Code **plugin** only, thin slash-command wrappers under
-`commands/` (`commands/manage-docs.md`, `commands/refresh-docs.md`,
-`commands/migrate-structure.md`) provide a clean user entry point —
-`/aikata:manage-docs`, `/aikata:refresh-docs`, and
-`/aikata:migrate-structure` appear in the `/` menu — while the skills
-themselves stay out of the `/` menu (no double listing). `track-context`,
-`model-feature`, and `adr-inventory` have **no** command wrapper by design
-(ADR 0047 D4 for `model-feature`); all three are meant to fire automatically from their
-descriptions. On Codex, Claude Code standalone, and the universal
-install there are no commands, so `user-invocable: false` means a user
-cannot launch a skill directly with `/` — those platforms rely on the
-model auto-firing on the skill's description. Only the plugin gets a
-first-class command entry point; ADR 0043 accepts this platform
-asymmetry.
+In Claude Code a user starts `manage-docs`, `refresh-docs`, and
+`migrate-structure` from the `/` menu: `/aikata:<name>` in the plugin,
+`/<name>` in the standalone install. `track-context`, `model-feature`, and
+`adr-inventory` are `user-invocable: false`; they stay out of the menu and
+fire from their descriptions. The plugin ships no commands: a command with
+the name of a skill hides that skill (ADR 0055).
 
 All six ship together from the single `aikata` marketplace entry and plugin.
 
@@ -54,7 +44,7 @@ All six ship together from the single `aikata` marketplace entry and plugin.
 ```
 dist/
 ├── claude-code/
-│   ├── skill/                              ← standalone skills (no slash commands)
+│   ├── skill/                              ← standalone skills
 │   │   ├── manage-docs/SKILL.md
 │   │   ├── track-context/SKILL.md
 │   │   ├── refresh-docs/SKILL.md
@@ -64,17 +54,13 @@ dist/
 │   └── plugin/
 │       ├── .claude-plugin/plugin.json
 │       ├── README.md
-│       ├── commands/                       ← thin slash-command wrappers (plugin only)
-│       │   ├── manage-docs.md
-│       │   ├── refresh-docs.md
-│       │   └── migrate-structure.md
 │       └── skills/
 │           ├── manage-docs/SKILL.md        ← byte-identical to the canonical SKILL.md
 │           ├── track-context/SKILL.md      ← byte-identical
 │           ├── refresh-docs/SKILL.md       ← byte-identical
 │           ├── migrate-structure/SKILL.md  ← byte-identical
-│           ├── model-feature/SKILL.md      ← byte-identical (no command wrapper)
-│           └── adr-inventory/SKILL.md      ← byte-identical (no command wrapper)
+│           ├── model-feature/SKILL.md      ← byte-identical
+│           └── adr-inventory/SKILL.md      ← byte-identical
 ├── codex/
 │   └── plugin/
 │       ├── .codex-plugin/plugin.json
@@ -125,12 +111,7 @@ the same `<base>/<skill>/SKILL.md` directory layout — Claude Code plugin
 skills auto-discover from `skills/<name>/SKILL.md`, Codex reads
 `skills/<name>/SKILL.md`, and the universal layout uses
 `.agents/skills/<name>/SKILL.md`. Copies exist only for per-platform
-discovery location, never for content (ADR 0040, ADR 0041, ADR 0043). The
-Claude Code plugin additionally carries thin command wrappers under
-`commands/` for `manage-docs`, `refresh-docs`, and `migrate-structure`
-(ADR 0043, ADR 0046); `track-context`, `model-feature`, and
-`adr-inventory` are skill-only even in the plugin (ADR 0047 D4), and the other surfaces are skill-only
-for every skill.
+discovery location, never for content (ADR 0040, ADR 0041, ADR 0043).
 
 The repository root also carries `.claude-plugin/marketplace.json` and
 `.agents/plugins/marketplace.json`. They list the Claude Code and Codex
@@ -186,12 +167,10 @@ The full install instructions for each surface are below.
 
 ## Claude Code plugin (v0.6+)
 
-The Claude Code plugin bundles the six skills plus thin command wrappers
-(ADR 0043, ADR 0046, ADR 0047). `/aikata:manage-docs`,
+The Claude Code plugin bundles the six skills. `/aikata:manage-docs`,
 `/aikata:refresh-docs`, and `/aikata:migrate-structure` appear in the `/`
-menu; the skills themselves are `user-invocable: false` so they do not
-double-list. `track-context` and `model-feature` have no command and load
-automatically when relevant.
+menu; `track-context`, `model-feature`, and `adr-inventory` load
+automatically when relevant (ADR 0055).
 
 Install it as a self-hosted marketplace (v0.9.3+):
 
@@ -232,10 +211,9 @@ Restart Claude Code, then ask it about scaffolding/regenerating an aikata
 project (`manage-docs`), start non-trivial work in an aikata repo
 (`track-context`), bring a repo up to the latest aikata (`refresh-docs`),
 relocate off-structure documents (`migrate-structure`), or design a single
-feature (`model-feature`) — it picks up the right skill automatically. The
-standalone install has no command wrappers, and the skills are
-`user-invocable: false`, so you cannot launch them with `/` directly; they
-fire from the model on a matching request.
+feature (`model-feature`) — it picks up the right skill automatically. You
+can also start `/manage-docs`, `/refresh-docs`, and `/migrate-structure`
+yourself.
 
 ## Universal skill (v0.9.3+)
 
@@ -312,8 +290,7 @@ tag (it never advances), so moving to a newer release means
 
 The plugin is a thin wrapper over the CLI: all six skills, each with its
 own `agents/openai.yaml` UI metadata, no MCP server, and no app
-integration. Codex has no slash-command mechanism, so the command wrappers
-are Claude Code-only; on Codex the skills are model-invoked.
+integration. On Codex the skills are model-invoked.
 The release also ships `aikata-codex-plugin.tar.gz` for offline use.
 
 ## Other tools
