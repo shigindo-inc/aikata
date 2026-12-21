@@ -1,6 +1,5 @@
 ---
 name: refresh-docs
-user-invocable: false
 description: Use when the user wants to bring an aikata-managed repository's documentation up to the latest aikata — check whether the installed aikata binary is current and update it, pull upstream template changes (`aikata sync`), add any missing canonical documents (`aikata fill`), reconcile consistency (`aikata doctor`), retire deprecated docs, and regenerate per-AI-tool configs. Triggers on "update this repo to the latest aikata", "refresh the docs", "is our aikata setup current?", "migrate our docs to the newest templates", or "clean up deprecated docs". This is a downstream-maintenance loop; for raw single-command invocation use `manage-docs`, and for the in-repo context-maintenance loop use `track-context`.
 ---
 

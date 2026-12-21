@@ -1,6 +1,5 @@
 ---
 name: manage-docs
-user-invocable: false
 description: Use when the user wants to run an aikata CLI lifecycle operation — scaffold a docs project (`aikata init`), write any missing canonical documents into / adopt an existing repo without overwriting (`aikata fill`), regenerate per-AI-tool configs (`aikata generate` → CLAUDE.md / .cursor/rules/main.mdc), self-check documentation (`aikata doctor`, including `--json`), pull template updates (`aikata sync`), or extend a project (`aikata enable <capability>` / `aikata new <artifact>`). Triggers on mentions of aikata commands, "init an aikata project", "add aikata to an existing repo", regenerating AI-tool configs from canonical markdown, or fixing AGENTS.md drift. For the in-repo daily context-maintenance loop (which docs to read, where new context belongs, handoff checks), use `track-context` instead. To bring a downstream repo up to the latest aikata (update, sync, fill, doctor, deprecation cleanup), use `refresh-docs`.
 ---
 

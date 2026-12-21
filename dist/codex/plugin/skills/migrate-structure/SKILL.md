@@ -1,6 +1,5 @@
 ---
 name: migrate-structure
-user-invocable: false
 description: Use when the user wants to bring an existing repository into aikata's recommended document layout — relocating off-structure documents (an ADR sitting outside docs/adr/, memory notes outside docs/memory/, a stack brief outside docs/stacks/, etc.) into the homes defined by docs/layout.md, with every move shown as a dry-run plan first and applied only after explicit confirmation via git mv. Triggers on "tidy up our docs structure", "move these docs into the right aikata folders", "reconcile our repo with the recommended layout", "where should this document live?", or after adopting a repo with aikata fill leaves documents off-structure. Read-only proposal until you approve; never rewrites document contents. For adding missing canonical docs use manage-docs (aikata fill); for the daily context loop use track-context.
 ---
 

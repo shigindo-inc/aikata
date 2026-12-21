@@ -37,6 +37,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- Claude Code plugin: `/aikata:manage-docs`, `/aikata:refresh-docs`, and
+  `/aikata:migrate-structure` load their skill again. A command of the same
+  name hid each skill, so the agent got a one-line pointer instead of the
+  instructions. The commands are gone and the names stay the same. If you
+  installed the plugin by copying it, delete the old `commands/` directory
+  ([ADR 0055](./docs/adr/0055-skills-are-the-plugin-entry-points.md)).
 - `aikata list adrs` no longer takes a date-named document linked from a
   status line, such as `../research/2026-11-23-notes.md`, for ADR 2026.
 - Running `aikata enable` or `aikata fill` before `aikata sync` no longer
