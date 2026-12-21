@@ -68,6 +68,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata doctor` no longer reports an error right after
+  `aikata init --scope minimal`. The `README.md` of that scope had no
+  frontmatter.
+- `aikata generate` without `.aikata/aikata.yaml` tells you to run
+  `aikata fill`. It told you to run `aikata init`, which does not help in a
+  project created with `--scope minimal`.
 - `aikata generate` no longer replaces a `CLAUDE.md` or
   `.cursor/rules/main.mdc` that aikata did not generate. Running it after
   `aikata fill` in a repository with a hand-written `CLAUDE.md` erased that
