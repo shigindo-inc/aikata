@@ -135,8 +135,10 @@ jobs:
   install-script:
     # Smoke-test scripts/install.sh against a known existing release.
     # Pinning AIKATA_VERSION avoids the unauthenticated GitHub API
-    # rate limit and keeps the test deterministic. Bump the pin to
-    # the latest release whenever a new tag ships.
+    # rate limit and keeps the test deterministic. The pin must name one
+    # of the two newest versions in CHANGELOG.md:
+    # internal/repolint/ciworkflow_test.go fails `make test` when it falls
+    # further behind, naming the version to pin.
     #
     # Security note: no untrusted event fields are interpolated. The
     # only env values are a static version string and a path derived
@@ -148,7 +150,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     env:
-      AIKATA_VERSION: v0.8.1
+      AIKATA_VERSION: v0.18.0
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -189,7 +191,7 @@ jobs:
     # protection rule by hand. Require this job instead — its name never
     # changes.
     name: ci gate
-    needs: [test, install-script]
+    needs: [test, install-script, goreleaser-check]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -197,8 +199,11 @@ jobs:
         env:
           TEST_RESULT: ${{ needs.test.result }}
           INSTALL_RESULT: ${{ needs['install-script'].result }}
+          GORELEASER_RESULT: ${{ needs['goreleaser-check'].result }}
         run: |
           echo "test matrix:        $TEST_RESULT"
           echo "install-script:     $INSTALL_RESULT"
+          echo "goreleaser-check:   $GORELEASER_RESULT"
           test "$TEST_RESULT" = success
           test "$INSTALL_RESULT" = success
+          test "$GORELEASER_RESULT" = success
