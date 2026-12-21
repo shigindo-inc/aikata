@@ -18,6 +18,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-21
+
+**An update no longer drops your lines from `.gitignore`.** Patterns added
+inside the aikata block, such as those for credential files, used to
+disappear without a message. Run `aikata sync` once after the update; it
+also refreshes a comment in the block.
+
 ### Fixed
 
 - `aikata sync`, `aikata fill`, and `aikata init --force` no longer remove
