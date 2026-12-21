@@ -112,13 +112,6 @@ type RunResult struct {
 // Options controls one sync invocation. Root must be the project
 // directory; aikata reads `.aikata/aikata.yaml` and
 // `.aikata/manifest.yaml` from it.
-//
-// The Override* fields express one-off CLI scope overrides (ADR 0013).
-// Each is nil when the matching CLI flag was not passed; non-nil
-// values take precedence over both the manifest and `aikata.yaml`
-// for the current invocation only. The values are intentionally not
-// written back to disk — to make a change persistent, use
-// `aikata add` / hand-edit `aikata.yaml`.
 type Options struct {
 	Root       string
 	DryRun     bool
@@ -137,10 +130,8 @@ type Options struct {
 	Stdout io.Writer
 	Stderr io.Writer
 
-	OverridePreset       *string
-	OverrideLang         *string
-	OverrideStacks       *[]string
-	OverrideWithMonorepo *bool
+	// Scope changes project settings. A run that writes saves them.
+	Scope ScopeChange
 }
 
 // ErrNoManifest signals that the project has never been initialized by
@@ -174,11 +165,8 @@ var ErrNotManaged = errors.New(
 // RunResult.Conflicts > 0 to a non-zero exit code rather than treating
 // it as an error.
 func Run(opts Options) (RunResult, error) {
-	if opts.Root == "" {
-		return RunResult{}, errors.New("sync: Root is required")
-	}
-	if len(opts.AcceptConflicts) > 0 && (opts.Reseed || opts.Rebaseline) {
-		return RunResult{}, errors.New("--accept-conflict cannot be combined with --reseed or --rebaseline")
+	if err := validateOptions(opts); err != nil {
+		return RunResult{}, err
 	}
 	if opts.Stdout == nil {
 		opts.Stdout = os.Stdout
@@ -243,15 +231,14 @@ func Run(opts Options) (RunResult, error) {
 		ancestor = loaded
 	}
 
-	// Determine which preset / lang / optional components / stacks
-	// to render. The hierarchy is documented in ADR 0013:
-	// CLI overrides > manifest > `.aikata/aikata.yaml` > defaults.
-	plan := derivePlan(ancestor, cfg, manifestPresent, overrides{
-		Preset:       opts.OverridePreset,
-		Lang:         opts.OverrideLang,
-		Stacks:       opts.OverrideStacks,
-		WithMonorepo: opts.OverrideWithMonorepo,
-	})
+	// The conflict came from the settings of the last sync, which may
+	// differ from aikata.yaml by now.
+	if len(opts.AcceptConflicts) > 0 && ancestor.Lang != "" {
+		cfg.Project.Lang = ancestor.Lang
+	}
+	wasMonorepo := derivePlan(ancestor, cfg, ScopeChange{}).WithMonorepo
+	cfg = opts.Scope.apply(cfg, ancestor.Preset)
+	plan := derivePlan(ancestor, cfg, opts.Scope)
 	plan.TargetDir = opts.Root // not read or written by Render
 	plan.Stdout = opts.Stderr  // route any fallback notice to stderr
 	today := opts.Clock()
@@ -270,12 +257,26 @@ func Run(opts Options) (RunResult, error) {
 	// `doctor.exclude` (internal/glob).
 	isOwned := func(path string) bool { return glob.MatchAny(cfg.Sync.Own, path) }
 
+	var notes []string
+	if manifestPresent {
+		if note := scopeNote(ancestor, wasMonorepo, plan, opts.DryRun); note != "" {
+			notes = append(notes, note)
+		}
+	}
+	// Saved before the documents: if a later write fails, the next run
+	// continues with the same settings.
+	if !opts.Scope.isZero() && !opts.DryRun {
+		if err := config.SaveScope(opts.Root, cfg); err != nil {
+			return RunResult{}, fmt.Errorf("sync: save settings: %w", err)
+		}
+	}
+
 	// --reseed re-anchors an existing manifest to the current upstream
 	// rendering and exits without running the merge (ADR 0025 D4).
 	// Manifest-only write; no source file is touched. Honored whether
 	// or not a manifest is already present.
 	if opts.Reseed {
-		var result RunResult
+		result := RunResult{Notes: notes}
 		if !opts.DryRun {
 			if err := saveManifestFromUpstream(opts.Root, plan, upstream, isOwned, nil); err != nil {
 				return RunResult{}, err
@@ -359,7 +360,7 @@ func Run(opts Options) (RunResult, error) {
 	}
 	sort.Strings(sortedPaths)
 
-	var result RunResult
+	result := RunResult{Notes: notes}
 	merged := make(map[string]string, len(upstream))
 	// conflicted maps each conflicted path to its old manifest hash
 	// ("" when it had none).
