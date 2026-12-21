@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
@@ -127,7 +128,7 @@ func (stackComponent) Add(ctx AddContext) error {
 		if err := os.MkdirAll(filepath.Dir(stackFile), 0o755); err != nil {
 			return fmt.Errorf("components: stack: mkdir %s: %w", filepath.Dir(stackFile), err)
 		}
-		if err := os.WriteFile(stackFile, []byte(rendered), 0o644); err != nil {
+		if err := atomicfile.Write(ctx.TargetDir, stackFile, []byte(rendered), 0o644); err != nil {
 			return fmt.Errorf("components: stack: write %s: %w", stackFile, err)
 		}
 		if _, werr := fmt.Fprintf(stdout(ctx), "wrote %s\n", relFromTarget(ctx.TargetDir, stackFile)); werr != nil {

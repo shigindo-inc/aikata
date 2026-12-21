@@ -119,6 +119,7 @@ aikata/
 | `internal/presets` | Preset registry; merges presets with flags | Pure logic, no I/O. |
 | `internal/templates` | Wraps `embed.FS`, performs Go-template rendering | Knows about template syntax; not about presets. |
 | `internal/docmeta` | Shared document-metadata parsing (frontmatter, links and how they resolve, code to skip) | Pure logic, no I/O; reused by `doctor`, `docmap`, and `adr` so link parsing cannot drift. |
+| `internal/atomicfile` | Replace a file whole (temporary file + rename); refuse a path whose real location is outside the project | The only place that writes project files; `internal/repolint` fails a direct `os.WriteFile`, `os.Create` or `os.OpenFile`. |
 | `internal/docmap` | Build the doc map (`.aikata/docmap.yaml` / `.aikata/docmap.md`) from the document surface | Reads documents only — no source code. See §13. |
 
 ---
@@ -262,7 +263,7 @@ Two cross-cutting modifiers sit on top of the table:
   (ADR 0056), or an old file without markers (ADR 0038).
 
 Config files (`.aikata/aikata.yaml`, `.aikata/manifest.yaml`) are always
-written atomically (temp + rename, `internal/config`), with lazy
+written atomically (temp + rename, `internal/atomicfile`), with lazy
 schema-migration rewrites; they are aikata-owned state, not subject to
 the disciplines above. The doc-map outputs (`.aikata/docmap.yaml`,
 `.aikata/docmap.md`, ADR 0044) are the same kind of aikata-owned state:
@@ -503,8 +504,8 @@ audience: [human, agent]   # `agent` only for AGENTS.md
 - **Verify before swap** (`install-script` / `github-release`): download
   the host release archive and `checksums.txt`, verify the archive's
   SHA-256 **before extracting**, extract the `aikata` entry, then replace
-  the running binary atomically (temp file in the same directory →
-  `os.Rename`; POSIX keeps the live process's old inode). SHA-256 over
+  the running binary atomically (`internal/atomicfile`: temp file in the
+  same directory → `os.Rename`; POSIX keeps the live process's old inode). SHA-256 over
   HTTPS-to-github is the transport trust anchor; cosign verification is a
   documented non-goal (ADR 0035 D2). The download/verify boundary lives in
   `internal/release`; extraction and the atomic replace live in

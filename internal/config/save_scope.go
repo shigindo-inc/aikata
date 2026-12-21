@@ -6,6 +6,8 @@ import (
 	"os"
 	"slices"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -85,7 +87,7 @@ func SaveScope(root string, cfg AikataYaml) error {
 	if err != nil {
 		return fmt.Errorf("config: marshal aikata.yaml: %w", err)
 	}
-	if err := writeAtomic(path, out, 0o644); err != nil {
+	if err := atomicfile.Write(root, path, out, 0o644); err != nil {
 		return fmt.Errorf("config: write aikata.yaml: %w", err)
 	}
 	return nil

@@ -68,6 +68,16 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata sync`, `fill`, `generate`, `init --force` and `enable` replace a
+  file whole: they write a temporary file next to it and rename it into
+  place. Before, they truncated the file and then wrote it, so a crash or
+  Ctrl-C in between could leave a document empty or cut short. A file keeps
+  its permissions, and a symbolic link still points to the same file.
+- aikata refuses to write a project file whose real location, after its
+  symbolic links are followed, is outside the project. Before, a link in a
+  cloned repository (for example `.aikata/manifest.yaml` or `AGENTS.md`
+  pointing at a file in your home directory) made `sync` or `fill` overwrite
+  that file.
 - `aikata generate` no longer replaces a `CLAUDE.md` or
   `.cursor/rules/main.mdc` that aikata did not generate. Running it after
   `aikata fill` in a repository with a hand-written `CLAUDE.md` erased that

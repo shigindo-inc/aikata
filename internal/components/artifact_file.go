@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
 
@@ -76,7 +77,7 @@ func (a oneOffArtifact) Add(ctx AddContext) error {
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return fmt.Errorf("components: %s: mkdir %s: %w", a.name, filepath.Dir(full), err)
 	}
-	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+	if err := atomicfile.Write(ctx.TargetDir, full, []byte(content), 0o644); err != nil {
 		return fmt.Errorf("components: %s: write %s: %w", a.name, full, err)
 	}
 	if _, werr := fmt.Fprintf(stdout(ctx), "wrote %s\n", a.targetPath); werr != nil {

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
+
 	intadr "github.com/shigindo-inc/aikata/internal/adr"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
@@ -94,7 +96,7 @@ func (adrComponent) Add(ctx AddContext) error {
 	if err := os.MkdirAll(adrDir, 0o755); err != nil {
 		return fmt.Errorf("components: adr: mkdir %s: %w", adrDir, err)
 	}
-	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+	if err := atomicfile.Write(ctx.TargetDir, full, []byte(content), 0o644); err != nil {
 		return fmt.Errorf("components: adr: write %s: %w", full, err)
 	}
 	if _, werr := fmt.Fprintf(stdout(ctx), "wrote %s\n", relFromTarget(ctx.TargetDir, full)); werr != nil {
