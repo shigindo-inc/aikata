@@ -72,7 +72,6 @@ func TestStatus_HasReason(t *testing.T) {
 	for raw, want := range map[string]bool{
 		"Deprecated":                              false,
 		"**Deprecated**":                          false,
-		"非推奨 (Deprecated)":                        false,
 		"Deprecated (2026-12-02)":                 false,
 		"Deprecated since 2026-12-02":             false,
 		"Deprecated on 2026/12/2.":                false,
@@ -81,6 +80,8 @@ func TestStatus_HasReason(t *testing.T) {
 		"Deprecated since 2026-12-02: no users":   true,
 		"Deprecated: depends on a removed option": true,
 		"deprecated（2026年12月2日。対象の機能を撤去した）":       true,
+
+		"非推奨 (Deprecated)": false,
 	} {
 		if got := (Status{Raw: raw}).HasReason(); got != want {
 			t.Errorf("HasReason(%q) = %v, want %v", raw, got, want)
