@@ -48,6 +48,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata doctor` no longer reports an error right after
+  `aikata init --scope minimal`. The `README.md` of that scope had no
+  frontmatter.
+- `aikata generate` without `.aikata/aikata.yaml` tells you to run
+  `aikata fill`. It told you to run `aikata init`, which does not help in a
+  project created with `--scope minimal`.
 - After `aikata sync --lang ja`, `aikata enable` no longer writes English
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of

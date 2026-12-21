@@ -26,14 +26,19 @@ func runDoctorArgs(t *testing.T, args ...string) (string, error) {
 }
 
 func TestDoctor_HealthyAfterInitExitsZero(t *testing.T) {
-	tmp := t.TempDir()
-	chdir(t, tmp)
-	if _, err := runInit(t, "samplekata", "--preset", "standard", "--no-interactive"); err != nil {
-		t.Fatalf("init: %v", err)
-	}
-	out, err := runDoctor(t)
-	if err != nil {
-		t.Fatalf("doctor on fresh standard preset should succeed, got %v\n%s", err, out)
+	for _, preset := range []string{"minimal", "standard", "flutter", "typescript"} {
+		for _, lang := range []string{"en", "ja"} {
+			t.Run(preset+"/"+lang, func(t *testing.T) {
+				tmp := t.TempDir()
+				chdir(t, tmp)
+				if _, err := runInit(t, "samplekata", "--preset", preset, "--lang", lang, "--no-interactive"); err != nil {
+					t.Fatalf("init: %v", err)
+				}
+				if out, err := runDoctorArgs(t, "--strict"); err != nil {
+					t.Fatalf("doctor on a fresh project should succeed, got %v\n%s", err, out)
+				}
+			})
+		}
 	}
 }
 

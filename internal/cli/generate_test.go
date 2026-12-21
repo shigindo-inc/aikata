@@ -65,23 +65,27 @@ func TestGenerate_AfterInitProducesCLAUDE(t *testing.T) {
 	}
 }
 
-func TestGenerate_MinimalAfterInitProducesCLAUDE(t *testing.T) {
+// The minimal preset has no .aikata/aikata.yaml (ADR 0024), so generate stops.
+// Its message must name the command that gets the user going.
+func TestGenerate_MinimalNeedsFill(t *testing.T) {
 	tmp := t.TempDir()
 	chdir(t, tmp)
 	if _, err := runInit(t, "samplekata", "--preset", "minimal", "--no-interactive"); err != nil {
 		t.Fatalf("init: %v", err)
 	}
-	// minimal preset doesn't include .aikata/aikata.yaml, so generate
-	// should fail with our exit-2 message. This documents that
-	// `aikata generate` currently requires the standard preset (or a
-	// hand-written .aikata/aikata.yaml) — refining this is a v0.2 concern.
 	_, err := runGenerate(t)
-	if err == nil {
-		t.Fatalf("expected error: minimal does not include .aikata/aikata.yaml")
-	}
 	var ee *ExitError
 	if !errors.As(err, &ee) || ee.Code != 2 {
 		t.Fatalf("expected ExitError code 2, got: %v", err)
+	}
+	if !strings.Contains(err.Error(), "aikata fill") {
+		t.Errorf("error does not name `aikata fill`: %v", err)
+	}
+	if out, err := runFill(t); err != nil {
+		t.Fatalf("fill: %v (out: %s)", err, out)
+	}
+	if out, err := runGenerate(t); err != nil {
+		t.Fatalf("generate after fill: %v (out: %s)", err, out)
 	}
 }
 
