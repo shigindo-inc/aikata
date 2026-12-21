@@ -42,9 +42,24 @@ apply:
    (cross-app coding conventions, shared CI, release policy, the
    `aikata generate` contract).
 
-The root rules are inherited; the per-app rules **add to** the root,
-they do not replace it. When the two conflict, the per-app file wins
-within its directory tree because it is the more specific scope.
+When the app is part of the same git repository, the root rules are
+inherited; the per-app rules **add to** the root, they do not replace
+it. When the two conflict, the per-app file wins within its directory
+tree because it is the more specific scope.
+
+## Apps that are separate git repositories
+
+If `apps/<name>/` is its own git repository inside this directory, the
+root rules may not reach a session that starts there:
+
+- Do not assume the root rules are inherited. Check what loads: in Claude
+  Code, `/memory` lists the files. If the app has its own
+  `.aikata/aikata.yaml`, `aikata doctor --context` lists them for each
+  enabled tool; without one it stops with an error.
+- If the app depends on a root document, name it in the app's own
+  `AGENTS.md` and say when to read it.
+- A relative path such as `../../SPEC.md` points somewhere else when the
+  session runs in a linked worktree.
 
 ## Why not one giant `AGENTS.md`?
 
@@ -63,4 +78,4 @@ the per-tool files (`CLAUDE.md`, `.cursor/rules/main.mdc`) at the
 repository root. Per-app `AGENTS.md` files are user-managed; aikata
 does not regenerate them. Most AI tools (Claude Code, Cursor) already
 read nested `AGENTS.md` files natively, so no per-app projection is
-required.
+required for apps in the same git repository.

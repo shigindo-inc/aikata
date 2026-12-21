@@ -37,6 +37,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata init` no longer prompts, and then fails with `unexpected EOF`,
+  when stdin is `/dev/null`. It runs non-interactively, as its help says.
+- `aikata doctor --context` says that user-level files such as
+  `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are not counted.
+- The monorepo guide covers apps that are separate git repositories, where
+  the root rules may not reach a session.
 - Claude Code plugin: `/aikata:manage-docs`, `/aikata:refresh-docs`, and
   `/aikata:migrate-structure` load their skill again. A command of the same
   name hid each skill, so the agent got a one-line pointer instead of the
