@@ -14,8 +14,6 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
-
-	"github.com/shigindo-inc/aikata/internal/config"
 )
 
 // Block marker text. Once shipped these strings are effectively
@@ -50,8 +48,7 @@ type Merged struct {
 //     from any preceding non-empty content.
 //   - If existing is empty, the content is just the block.
 //
-// recordedHash is the manifest hash of the body aikata wrote last, or ""
-// when there is none.
+// recorded is the body aikata wrote last, or "" when it is not known.
 //
 // The newBlock argument must NOT include the markers — callers pass
 // the body they want managed, and ApplyBlock owns the framing.
@@ -60,7 +57,7 @@ type Merged struct {
 // without a matching end). Idempotency: running ApplyBlock twice
 // with the same newBlock produces byte-identical output the second
 // time.
-func ApplyBlock(existing, newBlock []byte, recordedHash string) (Merged, error) {
+func ApplyBlock(existing, newBlock []byte, recorded string) (Merged, error) {
 	startIdx, endIdx, err := findMarkers(existing)
 	if err != nil {
 		return Merged{}, err
@@ -88,7 +85,7 @@ func ApplyBlock(existing, newBlock []byte, recordedHash string) (Merged, error) 
 	}
 
 	var moved []string
-	if oldBody := blockBody(existing[startIdx:endIdx]); config.HashContent(oldBody) != recordedHash {
+	if oldBody := blockBody(existing[startIdx:endIdx]); string(oldBody) != recorded {
 		moved = linesMissingFrom(newBlock, oldBody)
 	}
 
@@ -115,7 +112,7 @@ func MovedNote(rel string, moved []string) string {
 }
 
 // BlockBody returns what stands between the markers in existing, in the
-// form the manifest hashes. ok is false when there is no complete block.
+// form the manifest records. ok is false when there is no complete block.
 func BlockBody(existing []byte) (body []byte, ok bool) {
 	startIdx, endIdx, err := findMarkers(existing)
 	if err != nil || startIdx < 0 {
@@ -125,7 +122,7 @@ func BlockBody(existing []byte) (body []byte, ok bool) {
 }
 
 // blockBody strips the two marker lines from framed. Line endings become
-// LF, because a checkout with CRLF must still match the recorded hash.
+// LF, because a checkout with CRLF must still match the recorded body.
 func blockBody(framed []byte) []byte {
 	framed = bytes.ReplaceAll(framed, []byte("\r\n"), []byte("\n"))
 	start := bytes.IndexByte(framed, '\n') + 1

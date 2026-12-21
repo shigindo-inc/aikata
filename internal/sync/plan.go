@@ -46,25 +46,25 @@ func derivePlan(ancestor config.Manifest, cfg config.AikataYaml, change ScopeCha
 // matches either half of its document pair, so a project that has
 // hand-deleted one of the two still re-renders the other.
 func inferFlags(m config.Manifest, plan *scaffold.Options) {
-	for _, file := range m.Files {
+	for path := range m.Files {
 		switch {
-		case strings.HasPrefix(file.Path, "docs/memory/"):
+		case strings.HasPrefix(path, "docs/memory/"):
 			plan.WithMemory = true
-		case file.Path == "UI.md":
+		case path == "UI.md":
 			plan.WithUI = true
-		case file.Path == "API.md":
+		case path == "API.md":
 			plan.WithAPI = true
-		case file.Path == "docs/testing.md":
+		case path == "docs/testing.md":
 			plan.WithTDD = true
-		case file.Path == "CHANGELOG.md":
+		case path == "CHANGELOG.md":
 			plan.WithChangelog = true
-		case file.Path == "docs/monorepo.md", strings.HasPrefix(file.Path, "apps/"):
+		case path == "docs/monorepo.md", strings.HasPrefix(path, "apps/"):
 			plan.WithMonorepo = true
-		case file.Path == "docs/prompts.md":
+		case path == "docs/prompts.md":
 			plan.WithPrompts = true
-		case file.Path == "docs/usecases.md", file.Path == "docs/domain.md":
+		case path == "docs/usecases.md", path == "docs/domain.md":
 			plan.WithModeling = true
-		case file.Path == ".env.example":
+		case path == ".env.example":
 			plan.WithEnv = true
 		}
 	}

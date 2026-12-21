@@ -48,6 +48,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 
 	"github.com/shigindo-inc/aikata/internal/components"
 	"github.com/shigindo-inc/aikata/internal/config"
@@ -101,6 +102,8 @@ func Run(opts Options) (Result, error) {
 	// Route any scaffold fallback notices (e.g. missing ja templates) to
 	// stderr so they don't pollute the summary.
 	scaffoldOpts.Stdout = opts.Stderr
+	now := time.Now()
+	scaffoldOpts.Clock = func() time.Time { return now }
 
 	rendered, err := scaffold.Render(scaffoldOpts)
 	if err != nil {
@@ -166,7 +169,7 @@ func Run(opts Options) (Result, error) {
 		}
 		docSet[path] = body
 	}
-	if err := components.RecordInManifest(opts.Root, docSet); err != nil {
+	if err := components.RecordInManifest(opts.Root, now, docSet); err != nil {
 		return Result{}, fmt.Errorf("fill: %w", err)
 	}
 
@@ -190,8 +193,8 @@ func Run(opts Options) (Result, error) {
 // already on disk is reported as skipped (idempotent); otherwise it is
 // written (created or block-refreshed). Non-managed paths are ignored.
 func applyManagedAppend(root string, rendered map[string]string) (written, skipped, notes []string, err error) {
-	recorded, err := config.RecordedHashes(root)
-	if err != nil {
+	manifest, err := config.LoadManifest(root)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, nil, fmt.Errorf("fill: load manifest: %w", err)
 	}
 	for path, body := range rendered {
@@ -204,7 +207,7 @@ func applyManagedAppend(root string, rendered map[string]string) (written, skipp
 		if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
 			return nil, nil, nil, fmt.Errorf("fill: read %s: %w", path, readErr)
 		}
-		out, cErr := scaffold.ContentForWrite(full, path, body, recorded[path])
+		out, cErr := scaffold.ContentForWrite(full, path, body, manifest.Files[path].Text)
 		if cErr != nil {
 			return nil, nil, nil, fmt.Errorf("fill: %w", cErr)
 		}

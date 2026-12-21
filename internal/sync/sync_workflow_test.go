@@ -50,7 +50,7 @@ func TestRun_WorkflowGuide_ParticipatesAsManagedDocument(t *testing.T) {
 	enableWorkflowGit(t, root)
 
 	guideRel := "docs/workflows/git.md"
-	if manifestHash(t, root, guideRel) == "" {
+	if recordedText(t, root, guideRel) == "" {
 		t.Fatal("guide missing from manifest after enable")
 	}
 
@@ -58,7 +58,7 @@ func TestRun_WorkflowGuide_ParticipatesAsManagedDocument(t *testing.T) {
 	if got := statusOf(res1, guideRel); got != StatusUnchanged {
 		t.Errorf("first sync: %s = %q, want %q", guideRel, got, StatusUnchanged)
 	}
-	if manifestHash(t, root, guideRel) == "" {
+	if recordedText(t, root, guideRel) == "" {
 		t.Errorf("guide manifest entry must survive the first sync")
 	}
 

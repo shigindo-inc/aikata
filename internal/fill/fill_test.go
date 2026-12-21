@@ -1,6 +1,7 @@
 package fill
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -93,17 +94,8 @@ func TestFill_ManifestRecordsUpstreamNotDisk(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load manifest: %v", err)
 	}
-	var agentsHash string
-	for _, f := range m.Files {
-		if f.Path == "AGENTS.md" {
-			agentsHash = f.SHA256
-		}
-	}
-	if agentsHash == "" {
-		t.Fatalf("manifest has no AGENTS.md entry: %+v", m.Files)
-	}
-	if agentsHash == config.HashContent([]byte(handwritten)) {
-		t.Errorf("manifest recorded the on-disk (hand-written) hash; expected the upstream rendering hash so sync preserves user edits")
+	if got := m.Files["AGENTS.md"].Text; got == "" || got == handwritten {
+		t.Errorf("manifest recorded %q for AGENTS.md, want the template: sync would overwrite the user's file", got)
 	}
 }
 
@@ -200,13 +192,11 @@ func TestFill_KeepsPendingModeSwitchVisibleToSync(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, f := range m.Files {
-			if f.Path == "docs/workflows/git.md" {
-				return f.SHA256
-			}
+		text := m.Files["docs/workflows/git.md"].Text
+		if text == "" {
+			t.Fatal("guide is not in the manifest")
 		}
-		t.Fatal("guide is not in the manifest")
-		return ""
+		return text
 	}
 	before := baseline()
 
@@ -238,13 +228,8 @@ func TestFill_KeepsLinesAddedInsideBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var want string
-	for i := range m.Files {
-		if m.Files[i].Path == ".gitignore" {
-			want = m.Files[i].SHA256
-			m.Files[i].SHA256 = config.HashContent([]byte("OLD-TEMPLATE\n"))
-		}
-	}
+	want := m.Files[".gitignore"]
+	m.Files[".gitignore"] = config.Rendering{Date: want.Date, Text: "OLD-TEMPLATE\n"}
 	if err := config.SaveManifest(root, m); err != nil {
 		t.Fatal(err)
 	}
@@ -260,11 +245,10 @@ func TestFill_KeepsLinesAddedInsideBlock(t *testing.T) {
 	if len(res.Notes) != 1 || !strings.Contains(res.Notes[0], "key-*.json") {
 		t.Errorf("notes = %q, want the moved line", res.Notes)
 	}
-	recorded, err := config.RecordedHashes(root)
-	if err != nil {
+	if m, err = config.LoadManifest(root); err != nil {
 		t.Fatal(err)
 	}
-	if recorded[".gitignore"] != want {
+	if m.Files[".gitignore"].Text != want.Text {
 		t.Error("the manifest does not record the refreshed block")
 	}
 }
@@ -299,5 +283,21 @@ func TestFill_Lang(t *testing.T) {
 				t.Errorf("lang = %q, want %q", res.Lang, tc.want)
 			}
 		})
+	}
+}
+
+func TestFill_OldManifest_WritesNothing(t *testing.T) {
+	root := t.TempDir()
+	if err := config.Save(root, config.Default("demo", "en")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(config.ManifestPath(root), []byte("version: 1\npreset: standard\nlang: en\nfiles: []\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(Options{Root: root, Stdout: io.Discard, Stderr: io.Discard}); !errors.Is(err, config.ErrOldManifest) {
+		t.Errorf("error = %v, want ErrOldManifest", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "AGENTS.md")); !os.IsNotExist(err) {
+		t.Error("fill wrote a document")
 	}
 }

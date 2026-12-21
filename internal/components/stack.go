@@ -141,10 +141,10 @@ func (stackComponent) Add(ctx AddContext) error {
 
 	// Record the stack guide in the manifest unconditionally (ADR 0014).
 	// Even when the on-disk file pre-existed and we did not write,
-	// the manifest must track the template hash so the next sync
+	// the manifest must record the template so the next sync
 	// classifies any user customisation as user-only-edit.
 	stackRel := "docs/stacks/" + name + ".md"
-	if rerr := RecordInManifest(ctx.TargetDir, map[string]string{stackRel: rendered}); rerr != nil {
+	if rerr := RecordInManifest(ctx.TargetDir, ctx.Now(), map[string]string{stackRel: rendered}); rerr != nil {
 		return rerr
 	}
 

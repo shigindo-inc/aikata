@@ -1,49 +1,55 @@
 package config
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
 
 // ManifestFilename is the leaf name of the per-project sync manifest
-// (`.aikata/manifest.yaml`). Recorded at `aikata init` time and read
-// by `aikata sync` (v0.5) to perform a 3-way diff-merge against
-// upstream templates. Hand editing is not supported; the file is
-// regenerated on every successful sync.
+// (`.aikata/manifest.yaml`). Hand editing is not supported; `aikata sync`
+// rewrites the file on every run.
 const ManifestFilename = "manifest.yaml"
 
 // ManifestVersion is the schema version of `.aikata/manifest.yaml`.
-// Bumped only on incompatible shape changes; v0.5 ships with v1.
-const ManifestVersion = 1
+// Version 1 held a hash per file instead of the text (ADR 0061).
+const ManifestVersion = 2
 
-// Manifest records which template-derived files aikata wrote into a
-// project at init time, along with a content hash for each. `aikata
-// sync` uses these hashes as the common ancestor in its 3-way merge
-// (ADR 0011 D4). The file lives at `.aikata/manifest.yaml` and is
-// committed to the project's source repo so other contributors can
-// reproduce the same merge.
+// ErrOldManifest signals a version 1 manifest. Only `aikata sync` converts
+// it, because the conversion has to render the templates (ADR 0061).
+var ErrOldManifest = errors.New(
+	".aikata/manifest.yaml is from aikata v0.18 or older and does not hold the template text.\n" +
+		"  Run `aikata sync` to convert it and update the documents,\n" +
+		"  or `aikata sync --reseed` to convert it and leave the documents as they are")
+
+// Manifest records the templates that a project's documents were last
+// rendered from. `aikata sync` uses them as the common ancestor of its
+// 3-way merge (ADR 0011 D4). The file is committed with the project, so
+// that every contributor gets the same merge.
 type Manifest struct {
-	Version int            `yaml:"version"`
-	Preset  string         `yaml:"preset"`
-	Lang    string         `yaml:"lang"`
-	Files   []ManifestFile `yaml:"files"`
+	Version int    `yaml:"version"`
+	Preset  string `yaml:"preset"`
+	Lang    string `yaml:"lang"`
+	// Files is keyed by the slash-separated path from the project root.
+	// Version 1 had a list here, so an old aikata stops on this file
+	// instead of dropping the text from it.
+	Files map[string]Rendering `yaml:"files"`
 }
 
-// ManifestFile is one entry in the manifest's file list. Path is the
-// project-root-relative slash-separated path of the rendered artifact;
-// SHA256 is the lowercase hex digest of the rendered content.
-type ManifestFile struct {
-	Path   string `yaml:"path"`
-	SHA256 string `yaml:"sha256"`
+// Rendering is a template as rendered on one day.
+type Rendering struct {
+	// Date is the UTC day that the template printed (time.DateOnly).
+	Date string `yaml:"date"`
+	Text string `yaml:"text"`
 }
+
+// RenderDate returns the date that templates print at t.
+func RenderDate(t time.Time) string { return t.UTC().Format(time.DateOnly) }
 
 // ManifestPath returns the absolute (or root-relative) path of the
 // per-project manifest file under root.
@@ -51,51 +57,17 @@ func ManifestPath(root string) string {
 	return filepath.Join(root, PrimaryDir, ManifestFilename)
 }
 
-// HashContent returns the canonical hex-encoded SHA-256 of body. This
-// is the only hashing helper aikata exposes for manifest entries;
-// keeping it here makes the hash algorithm one decision instead of one
-// per call site.
-func HashContent(body []byte) string {
-	sum := sha256.Sum256(body)
-	return hex.EncodeToString(sum[:])
+// BuildManifest returns the manifest of files that were all rendered on
+// date. Owned and non-template files must not be in rendered.
+func BuildManifest(preset, lang, date string, rendered map[string]string) Manifest {
+	files := make(map[string]Rendering, len(rendered))
+	for path, text := range rendered {
+		files[path] = Rendering{Date: date, Text: text}
+	}
+	return Manifest{Version: ManifestVersion, Preset: preset, Lang: lang, Files: files}
 }
 
-// BuildManifest constructs a Manifest from preset / lang / a map of
-// rendered files keyed by target-relative path. The returned manifest
-// has Files sorted alphabetically by Path so the YAML output is
-// deterministic across runs.
-//
-// excludePaths lists target-relative paths that must NOT appear in the
-// manifest — typically `.aikata/aikata.yaml` (mutable config) and the
-// manifest itself (would be circular). Unknown paths in excludePaths
-// are silently ignored.
-func BuildManifest(preset, lang string, rendered map[string]string, excludePaths []string) Manifest {
-	excluded := make(map[string]struct{}, len(excludePaths))
-	for _, p := range excludePaths {
-		excluded[p] = struct{}{}
-	}
-	files := make([]ManifestFile, 0, len(rendered))
-	for path, body := range rendered {
-		if _, skip := excluded[path]; skip {
-			continue
-		}
-		files = append(files, ManifestFile{
-			Path:   path,
-			SHA256: HashContent([]byte(body)),
-		})
-	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
-	return Manifest{
-		Version: ManifestVersion,
-		Preset:  preset,
-		Lang:    lang,
-		Files:   files,
-	}
-}
-
-// MarshalManifest serializes m to YAML. Field order is driven by the
-// struct definition; the Files slice is expected to be pre-sorted by
-// the caller (BuildManifest does this).
+// MarshalManifest serializes m to YAML. The paths come out sorted.
 func MarshalManifest(m Manifest) ([]byte, error) {
 	out, err := yaml.Marshal(m)
 	if err != nil {
@@ -104,19 +76,47 @@ func MarshalManifest(m Manifest) ([]byte, error) {
 	return out, nil
 }
 
-// UnmarshalManifest parses a manifest YAML payload. The Version field
-// is required: a zero value is treated as a parse error so callers can
-// distinguish "no manifest yet" (fs.ErrNotExist on Load) from "garbled
-// manifest on disk" (Unmarshal error).
+// UnmarshalManifest parses a manifest YAML payload. It returns
+// ErrOldManifest for version 1 and rejects a version it does not know and
+// an incomplete entry: a wrong ancestor would make sync overwrite edits.
 func UnmarshalManifest(data []byte) (Manifest, error) {
+	version, err := manifestVersion(data)
+	if err != nil {
+		return Manifest{}, err
+	}
+	if version == 1 {
+		return Manifest{}, ErrOldManifest
+	}
 	var m Manifest
 	if err := yaml.Unmarshal(data, &m); err != nil {
 		return Manifest{}, fmt.Errorf("config: parse manifest.yaml: %w", err)
 	}
-	if m.Version == 0 {
-		return Manifest{}, fmt.Errorf("config: manifest.yaml is missing the required %q field", "version")
+	for path, file := range m.Files {
+		if _, err := time.Parse(time.DateOnly, file.Date); err != nil {
+			return Manifest{}, fmt.Errorf("config: manifest.yaml: %s: date: %w", path, err)
+		}
+		if file.Text == "" {
+			return Manifest{}, fmt.Errorf("config: manifest.yaml: %s: text is missing", path)
+		}
 	}
 	return m, nil
+}
+
+func manifestVersion(data []byte) (int, error) {
+	var header struct {
+		Version int `yaml:"version"`
+	}
+	if err := yaml.Unmarshal(data, &header); err != nil {
+		return 0, fmt.Errorf("config: parse manifest.yaml: %w", err)
+	}
+	if header.Version < 1 {
+		return 0, fmt.Errorf("config: manifest.yaml is missing the required %q field", "version")
+	}
+	if header.Version > ManifestVersion {
+		return 0, fmt.Errorf("config: manifest.yaml has version %d, but this aikata reads up to version %d; upgrade aikata",
+			header.Version, ManifestVersion)
+	}
+	return header.Version, nil
 }
 
 // LoadManifest reads .aikata/manifest.yaml under root and returns the
@@ -124,29 +124,22 @@ func UnmarshalManifest(data []byte) (Manifest, error) {
 // fs.ErrNotExist) so callers can distinguish "no manifest" from an
 // I/O failure.
 func LoadManifest(root string) (Manifest, error) {
-	path := ManifestPath(root)
-	body, err := os.ReadFile(path)
+	body, err := readManifest(root)
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return Manifest{}, fs.ErrNotExist
-		}
-		return Manifest{}, fmt.Errorf("config: read manifest.yaml: %w", err)
+		return Manifest{}, err
 	}
 	return UnmarshalManifest(body)
 }
 
-// RecordedHashes returns the hash of each file in the manifest under root,
-// keyed by path. A project without a manifest has none.
-func RecordedHashes(root string) (map[string]string, error) {
-	m, err := LoadManifest(root)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
+func readManifest(root string) ([]byte, error) {
+	body, err := os.ReadFile(ManifestPath(root))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fs.ErrNotExist
 	}
-	hashes := make(map[string]string, len(m.Files))
-	for _, f := range m.Files {
-		hashes[f.Path] = f.SHA256
+	if err != nil {
+		return nil, fmt.Errorf("config: read manifest.yaml: %w", err)
 	}
-	return hashes, nil
+	return body, nil
 }
 
 // SaveManifest writes m to .aikata/manifest.yaml under root via an

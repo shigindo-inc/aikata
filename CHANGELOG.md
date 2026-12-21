@@ -31,6 +31,18 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Changed
 
+- **BREAKING**: `aikata sync` converts `.aikata/manifest.yaml` to version 2,
+  which aikata v0.18 and older cannot read. Everyone who works on the project,
+  and its CI, needs the new version. Until the conversion, `aikata enable`
+  and `aikata fill` stop and ask you to run `aikata sync`
+  ([ADR 0061](./docs/adr/0061-manifest-holds-the-template-text.md)).
+- `aikata sync` merges line by line. When you and a template changed different
+  lines of a file, the file gets both changes and the new status `merged`.
+  Conflict markers go only around lines that both changed, and show the old
+  template text. Files that you had edited before the conversion can still
+  conflict as a whole once.
+- `aikata sync --accept-conflict` also accepts a file in which you kept the
+  old template text.
 - The `AGENTS.md` templates and the `track-context` skill name one owner for
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.

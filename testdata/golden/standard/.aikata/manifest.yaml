@@ -1,24 +1,530 @@
-version: 1
+version: 2
 preset: standard
 lang: en
 files:
-    - path: .gitignore
-      sha256: 4accba7231ac889538bc4d233e12ee8914c0cc3c44605befb8f1c2c074b64117
-    - path: AGENTS.md
-      sha256: 4724d3f9dff8b33e3b71e5e20fbc15454692283b531be8e352ebf37066d261e7
-    - path: ARCHITECTURE.md
-      sha256: 90090bb355a2673ab15715da15adf1f48f12e20ed3fe3d683cfd87a8c4758cea
-    - path: GLOSSARY.md
-      sha256: 0188cf160f110994b2fd3de80110458a88defa677752f7159b3d27cc58036bd8
-    - path: README.md
-      sha256: 4331c53d10cbfc0fb949485e9ea2ec668851743e8086fce1d7f67f113afc13a2
-    - path: ROADMAP.md
-      sha256: b7273f42d86cc3f07bb1fb34af2d498526308c3306038f7fad1507e52b55b035
-    - path: SPEC.md
-      sha256: 0e93ca886e33f9a5b4e6750623e720814ab8a52b9468e7055cdf1a530c331de7
-    - path: docs/adr/0001-record-architecture-decisions.md
-      sha256: d01d6255ec1d111509708059ca525cea28ac80fac9b2a9be0547d753dba8ce42
-    - path: docs/tasks/current.md
-      sha256: 7635be7ad2df364533abd0021f1a284c5141cef3ef437516f64bb1497eae0afa
-    - path: docs/troubleshooting.md
-      sha256: 0e9ece61ea6390db2ba89990b78daa68c7b83948058935c05ca9ebcc8a3fea9c
+    .gitignore:
+        date: "2026-05-21"
+        text: |
+            # --- Secrets ---
+            .env
+            .env.local
+
+            # --- aikata working files ---
+            # Proposals from `aikata init` against existing directories (transient).
+            /.aikata-proposed/
+
+            # --- AI tool-generated artifacts ---
+            # Regenerable from canonical AGENTS.md via `aikata generate`. To commit
+            # one of them, add a line such as `!CLAUDE.md` below this block.
+            CLAUDE.md
+            .cursor/rules/
+            .github/copilot-instructions.md
+            GEMINI.md
+            .windsurfrules
+    AGENTS.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: agent
+            ---
+
+            # Agent Instructions for samplekata
+
+            ## 1. Project overview
+
+            See [SPEC.md](./SPEC.md) for the what and why. Technical structure lives
+            in [ARCHITECTURE.md](./ARCHITECTURE.md). Domain vocabulary is pinned in
+            [GLOSSARY.md](./GLOSSARY.md).
+
+            ## 2. Before you start
+
+            Read in this order:
+
+            1. [README.md](./README.md) — overview
+            2. **This file (AGENTS.md)** — operating rules
+            3. [SPEC.md](./SPEC.md) — requirements
+            4. [ARCHITECTURE.md](./ARCHITECTURE.md) — technical structure
+            5. [GLOSSARY.md](./GLOSSARY.md) — terminology
+            6. [`docs/tasks/current.md`](./docs/tasks/current.md) — short-term working state
+
+            ## 3. Navigation matrix
+
+            | Task type | Files to read first |
+            |---|---|
+            | Implement a new feature | `SPEC.md`, `ARCHITECTURE.md` |
+            | Modify the public API | `SPEC.md`, `ARCHITECTURE.md`, related tests |
+            | Fix a bug | `docs/tasks/current.md`, related tests |
+            | Record a design decision | new file under `docs/adr/`, follow [ADR 0001](./docs/adr/0001-record-architecture-decisions.md) |
+            | Update terminology | `GLOSSARY.md`, then grep for outdated forms |
+            | Diagnose a hairy problem | `docs/troubleshooting.md` first |
+
+            ## 4. Hard rules
+
+            - **Never commit secrets.** Reference patterns in `.env.example`.
+            - **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when work
+              starts and finishes. One person or agent owns the file: you, if you work
+              alone. Others send their updates to the owner.
+            - **Add tests** for new code unless the change is documentation-only.
+            - **Verify before declaring done.** If the project has tests or a build,
+              run them and show the output before claiming a change is complete.
+            - **Use [Conventional Commits](https://www.conventionalcommits.org/)** —
+              types: feat, fix, docs, style, refactor, test, chore, perf, ci, build.
+            - **No AI signatures in commits** — describe the change, not the tooling.
+            - **Record design decisions as ADRs** under [`docs/adr/`](./docs/adr/) —
+              follow the format defined in
+              [ADR 0001](./docs/adr/0001-record-architecture-decisions.md).
+            - **Update [GLOSSARY.md](./GLOSSARY.md)** when introducing new domain
+              terms.
+
+            ## 5. Context slots
+
+            Keep these slots separate:
+
+            | Slot | Lifetime | Use for |
+            |---|---|---|
+            | `AGENTS.md` | Long, invariant | Rules that must always hold |
+            | `docs/tasks/current.md` | Short, rewriteable | Current in-flight work state |
+            | `docs/adr/` | Permanent | Design decisions and their rationale |
+
+            Do not use `docs/tasks/current.md` as a backlog or task archive. Move
+            durable information out of it before handoff.
+
+            ## 6. When stuck
+
+            In order of preference:
+
+            1. Check [`docs/troubleshooting.md`](./docs/troubleshooting.md) — the
+               problem may already be documented.
+            2. Check [`docs/adr/`](./docs/adr/) for past architectural decisions on
+               the topic.
+            3. Ask the maintainer, and write the question down where they will see
+               it, rather than silently guessing on an architecturally relevant point.
+    ARCHITECTURE.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ARCHITECTURE — How
+
+            > This document explains **how** samplekata is built. For the
+            > **what / why**, read [SPEC.md](./SPEC.md). Individual decisions live
+            > under [`docs/adr/`](./docs/adr/).
+
+            ---
+
+            ## 1. Implementation language & runtime
+
+            _TODO: name the language, runtime, and minimum supported versions._
+
+            ## 2. Repository layout
+
+            ```
+            samplekata/
+            ├── README.md
+            ├── AGENTS.md
+            ├── SPEC.md
+            ├── ARCHITECTURE.md
+            ├── GLOSSARY.md
+            ├── .gitignore
+            ├── .aikata/
+            │   └── aikata.yaml
+            └── docs/
+                ├── adr/
+                │   └── 0001-record-architecture-decisions.md
+                ├── tasks/
+                │   └── current.md
+                └── troubleshooting.md
+            ```
+
+            _TODO: extend with the source-code tree once it exists._
+
+            ## 3. Major components
+
+            _TODO: list and describe the modules / services / packages. One
+            short paragraph each._
+
+            ## 4. Data flow
+
+            _TODO: describe how data moves through the system._
+
+            ## 5. Dependencies
+
+            _TODO: list external dependencies. Justify each (avoid heavy or
+            unmaintained ones)._
+
+            ## 6. Error handling & logging
+
+            _TODO: describe the error-wrapping convention, exit codes, and log
+            levels._
+
+            ## 7. Testing strategy
+
+            _TODO: describe unit / integration / golden test layers and the CI
+            gate._
+
+            ## 8. Distribution & releases
+
+            _TODO: describe how artifacts are packaged and delivered._
+    GLOSSARY.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Glossary
+
+            Terminology used across samplekata documentation and source code.
+            Entries marked **(domain)** are project-specific concepts; the rest are
+            industry-standard terms whose interpretation is fixed here to reduce
+            ambiguity for both humans and LLMs.
+
+            > **Why this file matters**: pinning vocabulary in one place reduces
+            > translation drift in LLM output and helps reviewers spot terminology
+            > mismatches.
+
+            ---
+
+            ## A
+
+            ### ADR — Architecture Decision Record
+
+            A short markdown document that captures a single architectural decision,
+            its context, and its consequences. Stored under `docs/adr/` with the
+            file name pattern `NNNN-title.md`. Format follows
+            [`docs/adr/0001-record-architecture-decisions.md`](./docs/adr/0001-record-architecture-decisions.md).
+
+            ### agent
+
+            An LLM-driven coding assistant (Claude Code, Cursor, Codex, Gemini CLI,
+            Copilot, Windsurf, …) that reads this project's documentation and
+            produces or edits code.
+
+            ---
+
+            ## C
+
+            ### canonical source
+
+            The **single source of truth** for a piece of information. When a
+            generated artifact diverges from its canonical source, the canonical
+            source wins.
+
+            ### Conventional Commits
+
+            Commit message convention (`<type>(<scope>): <subject>`). Mandatory in
+            this project; see [AGENTS.md](./AGENTS.md).
+
+            ---
+
+            ## F
+
+            ### frontmatter
+
+            The YAML block at the top of a markdown file delimited by `---`. This
+            project uses frontmatter for cross-document metadata: `project`,
+            `status`, `version`, `updated`, `audience`.
+
+            ---
+
+            ## (your terms)
+
+            _TODO: replace this placeholder with the domain terms that matter to
+            samplekata._
+    README.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # samplekata
+
+            > One-line description of samplekata goes here.
+
+            This project was scaffolded with
+            [aikata](https://github.com/shigindo-inc/aikata) — the `standard` preset.
+
+            ## Read first
+
+            | Read for… | Document |
+            |---|---|
+            | What & Why | [SPEC.md](./SPEC.md) |
+            | How (technical) | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+            | Terminology | [GLOSSARY.md](./GLOSSARY.md) |
+            | Agent rules | [AGENTS.md](./AGENTS.md) |
+
+            ### Decisions & design
+
+            - [`docs/adr/`](./docs/adr/) — Architecture Decision Records.
+
+            ### Operational notes (frequently changed)
+
+            - [`docs/tasks/current.md`](./docs/tasks/current.md) — current in-flight work.
+            - [`docs/troubleshooting.md`](./docs/troubleshooting.md) — known pitfalls.
+
+            ## Quickstart
+
+            ```bash
+            # TODO: add the install / build / run instructions for samplekata
+            ```
+
+            ## Configuration
+
+            aikata stores its own settings under [`.aikata/aikata.yaml`](./.aikata/aikata.yaml).
+            Environment variables expected by samplekata are documented in
+            `.env.example`.
+
+            ## License
+
+            (unspecified — add a `LICENSE` file before publishing)
+    ROADMAP.md:
+        date: "2026-05-21"
+        text: "---\nproject: samplekata\nstatus: draft\nversion: 0.0.1\nupdated: 2026-05-21\naudience: [human, agent]\n---\n\n# ROADMAP — samplekata\n\n> This document outlines **where samplekata is going** in rough\n> order. For **what & why**, read [SPEC.md](./SPEC.md). For **how**,\n> read [ARCHITECTURE.md](./ARCHITECTURE.md).\n>\n> Update this file whenever priorities shift. Agents read it to\n> understand current focus and upcoming work.\n\n---\n\n## How to read this file\n\n- **Milestones** group related work that ships together. They are not\n  promises — order changes as we learn.\n- **Status icons**: `✅` shipped, `\U0001F7E1` in progress, `⬜` planned,\n  `❄️` deferred.\n- Items inside a milestone are roughly ordered by priority.\n\n---\n\n## v0.1 — Foundations\n\n⬜ _TODO: describe the minimum-viable end-to-end behaviour._\n\n- ⬜ TODO: first feature\n- ⬜ TODO: second feature\n\n## v0.2 — _TODO: next milestone name_\n\n⬜ _TODO: what does this milestone unlock?_\n\n- ⬜ TODO\n\n## v1.0 — Stable surface\n\n⬜ _TODO: what does \"stable\" mean for samplekata?_\n\n- ⬜ TODO: public API freeze\n- ⬜ TODO: documented upgrade path\n\n---\n\n## Out of scope\n\n_TODO: list adjacent ideas that are explicitly **not** planned. This\nhelps reviewers and agents avoid suggesting them._\n\n- _TODO_\n\n---\n\n## Updating this file\n\n- Move done items to a `## Shipped` section or annotate them with `✅`\n  and the release tag.\n- When a milestone changes shape, prefer renaming over deletion so\n  history stays readable.\n- Run `aikata sync` periodically to pick up template improvements.\n"
+    SPEC.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # SPEC — samplekata
+
+            > This document describes **what** samplekata does and **why**.
+            > For the **how**, read [ARCHITECTURE.md](./ARCHITECTURE.md). For
+            > terminology, read [GLOSSARY.md](./GLOSSARY.md).
+
+            ---
+
+            ## 1. Purpose
+
+            ### 1.1 One-line statement
+
+            > samplekata is _TODO: replace this with the one-line product
+            > statement._
+
+            ### 1.2 Problem statement
+
+            _TODO: describe the problem this project solves. Two or three short
+            paragraphs are plenty._
+
+            ### 1.3 Solution
+
+            _TODO: describe how samplekata addresses the problem at a high
+            level. Implementation detail belongs in `ARCHITECTURE.md`._
+
+            ---
+
+            ## 2. Goals & Non-Goals
+
+            ### 2.1 Goals (In Scope)
+
+            - _TODO: list the main outcomes this project must achieve._
+
+            ### 2.2 Non-Goals (Out of Scope)
+
+            - _TODO: list explicit non-goals to prevent scope creep._
+
+            ### 2.3 Users
+
+            | Tier | Persona | Need |
+            |---|---|---|
+            | Primary | _TODO_ | _TODO_ |
+            | Secondary | _TODO_ | _TODO_ |
+
+            ---
+
+            ## 3. Functional Requirements
+
+            _TODO: list the externally-observable behaviors samplekata must
+            support. One subsection per major surface (CLI command, API endpoint,
+            UI screen, etc.)._
+
+            ---
+
+            ## 4. Non-Functional Requirements
+
+            - **Reliability**: _TODO_
+            - **Performance**: _TODO_
+            - **Portability**: _TODO_
+            - **Compatibility**: _TODO_
+
+            ---
+
+            ## 5. Open Questions
+
+            Decisions that are not yet made. Move resolved items into
+            [`docs/adr/`](./docs/adr/).
+
+            - _TODO_
+    docs/adr/0001-record-architecture-decisions.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # ADR 0001 — Record Architecture Decisions
+
+            - **Status**: Accepted
+            - **Date**: 2026-05-21
+            - **Deciders**: samplekata maintainers
+
+            ## Context
+
+            We want a low-friction way to capture architecturally relevant decisions
+            so that:
+
+            - Future contributors (human or LLM) understand **why** a choice was
+              made, not just **what** the current state is.
+            - Decisions can be superseded without losing their history.
+
+            A heavy decision-log process would discourage adoption. Free-form notes
+            under `docs/` would discourage discovery.
+
+            ## Decision
+
+            Adopt **Architecture Decision Records (ADR)** in a simplified
+            Nygard / MADR-inspired format:
+
+            - One ADR per architecturally relevant decision.
+            - Stored at `docs/adr/NNNN-kebab-title.md` with monotonically
+              increasing `NNNN`.
+            - Required frontmatter keys: `project`, `status`, `version`, `updated`,
+              `audience`.
+            - Required body sections, in order: **Context**, **Decision**,
+              **Consequences**. Optional: **Alternatives Considered**.
+            - Allowed `Status` values: `Proposed`, `Accepted`, `Deprecated`,
+              `Superseded by ADR-NNNN`.
+            - Once an ADR is `Accepted`, **the body is not edited**. Changes are
+              made by a new ADR that supersedes it.
+
+            ## Consequences
+
+            **Positive**:
+
+            - New decisions cost about 10 minutes to record.
+            - Grep-friendly: `Status: Accepted` lists current decisions.
+            - Superseded decisions remain auditable.
+
+            **Negative**:
+
+            - Numbering creates merge conflicts on concurrent PRs. Mitigation: the
+              PR author rebumps the number on rebase.
+            - The folder grows monotonically. Accepted trade-off for full history.
+
+            ## Alternatives Considered
+
+            - **Single `decisions.md` log** — encourages monolithic growth, makes
+              per-decision metadata hard.
+            - **Wiki / external system** — violates the "documents live with the
+              code" principle.
+    docs/tasks/current.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Current Work — samplekata
+
+            > This file is the agent's **short-term working state** for the current
+            > in-flight work. Rewrite it freely as work progresses.
+            >
+            > This directory is **not** a task archive, backlog, or project-management
+            > database. Keep only the state needed to resume the current work. Move design decisions to
+            > `docs/adr/`, requirements to `SPEC.md`, and invariant rules to
+            > [AGENTS.md](../../AGENTS.md). Durable facts or preferences should not remain
+            > here after handoff.
+
+            ---
+
+            ## Status
+
+            _TODO: one sentence on what is currently in flight._
+
+            ## Next
+
+            - [ ] _TODO: the immediate next action._
+            - [ ] _TODO: a follow-up if the next one succeeds._
+
+            ## Notes
+
+            _Use this section for context the agent or human wants to leave for
+            the next session: blockers, decisions postponed, questions to ask._
+    docs/troubleshooting.md:
+        date: "2026-05-21"
+        text: |
+            ---
+            project: samplekata
+            status: draft
+            version: 0.0.1
+            updated: 2026-05-21
+            audience: [human, agent]
+            ---
+
+            # Troubleshooting — samplekata
+
+            > Known pitfalls and their resolutions. The goal is that any
+            > contributor — human or LLM — can search this file before re-deriving
+            > a fix from scratch. Append entries as you encounter and resolve real
+            > problems; do not invent hypothetical ones.
+
+            ---
+
+            ## Format
+
+            Each entry uses the following structure:
+
+            ### _A short symptom phrase_
+
+            **Symptom**
+
+            > What the error looks like (copy a real message when possible).
+
+            **Cause**
+
+            > The actual underlying reason, not a workaround description.
+
+            **Fix**
+
+            > Exact steps. Prefer commands over prose.
+
+            **Updated**: YYYY-MM-DD
+
+            ---
+
+            ## Entries
+
+            _No entries yet. Add the first one when you debug something
+            non-obvious._

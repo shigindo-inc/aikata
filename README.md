@@ -249,12 +249,12 @@ aikata sync
 ```
 
 `aikata sync` performs a 3-way diff-merge between your project's
-current state, the templates as they were when aikata first wrote
-them (recorded in `.aikata/manifest.yaml`), and the freshly rendered
-upstream templates. User edits are preserved; upstream-only changes
-auto-apply; true conflicts are written back with git-merge-style
-markers (`<<<<<<<`, `|||||||`, `=======`, `>>>>>>>`) for manual
-resolution.
+current state, the templates as your project last received them
+(recorded in `.aikata/manifest.yaml`), and the freshly rendered
+upstream templates. The merge works line by line: your edits stay, and
+template changes to other lines are added. Where both changed the same
+lines, git-merge-style markers (`<<<<<<<`, `|||||||`, `=======`,
+`>>>>>>>`) go around those lines for manual resolution.
 
 - `aikata sync --dry-run` previews the merge plan without writing.
 - `aikata sync --rebaseline` seeds a manifest from the current upstream
@@ -492,6 +492,7 @@ aikata generate
   - [0057 — Check the Working State File](./docs/adr/0057-check-the-working-state-file.md)
   - [0058 — Sync Options Change the Project](./docs/adr/0058-sync-options-change-the-project.md)
   - [0059 — List Every Instruction File Claude Code Loads](./docs/adr/0059-list-every-claude-code-instruction-file.md)
+  - [0061 — The Manifest Holds the Template Text](./docs/adr/0061-manifest-holds-the-template-text.md)
 
 ### AI-tool entry points
 

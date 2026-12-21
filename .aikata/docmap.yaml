@@ -84,6 +84,7 @@ docs:
         - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
         - docs/adr/0059-list-every-claude-code-instruction-file.md
+        - docs/adr/0061-manifest-holds-the-template-text.md
     - path: CONTRIBUTING.md
       title: Contributing to aikata
       summary: Thanks for considering a contribution. aikata is a small Go CLI plus a set of canonical markdown documents, so most contributions touch either the `internal/` Go packages or the document set under repo root and `docs/`.
@@ -193,6 +194,7 @@ docs:
         - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
         - docs/adr/0059-list-every-claude-code-instruction-file.md
+        - docs/adr/0061-manifest-holds-the-template-text.md
         - docs/decisions/open-questions.md
         - docs/japanese-users.ja.md
         - docs/layout.md
@@ -254,6 +256,7 @@ docs:
         - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
         - docs/adr/0059-list-every-claude-code-instruction-file.md
+        - docs/adr/0061-manifest-holds-the-template-text.md
         - docs/decisions/open-questions.md
     - path: docs/adoption.md
       title: Adopting aikata in an existing repository
@@ -686,6 +689,12 @@ docs:
       status: draft
       updated: "2026-12-22"
       managed: true
+    - path: docs/adr/0061-manifest-holds-the-template-text.md
+      title: ADR 0061 — The manifest holds the template text
+      summary: '- **Status**: Accepted (2026-12-22) - **Date**: 2026-12-22 - **Related**: ADR 0011, 0014, 0048, and 0054, whose bodies stay immutable. This ADR supersedes the hash per file and the whole-file conflict of ADR 0011 D4, and decisions 1 to 4 of ADR 0054. ADR 0025 (which text is the ancestor), ADR 0038 and 0056 (`.gitignore`)'
+      status: draft
+      updated: "2026-12-22"
+      managed: true
     - path: docs/decisions/2026-06-17-watched-external-doc-homes-design.md
       title: Design — CLI/skill responsibility split & watched external doc homes
       summary: 'Design note (rationale source) for two decisions that ship together: a foundational **CLI ↔ skill division-of-labor principle** and its first application, **lifecycle observation of foreign-owned ("watched") document homes**. The durable records are two ADRs in `docs/adr/` (ADR-A principle, ADR-B feature); this note carries the reasoning they cite. It mirrors how [`v0.9-core-concept-stabilization.md`](./v0.9-core-concept-stabilization.md) backs ADR 0028/0033/0034.'
@@ -815,7 +824,6 @@ docs:
         - docs/adr/0002-agents-md-as-canonical.md
         - docs/adr/0004-long-term-memory-slot.md
         - docs/adr/0008-aikata-owned-config-directory.md
-        - docs/adr/0014-manifest-living-record.md
         - docs/adr/0016-aikata-yaml-schema-v2.md
         - docs/adr/0025-sync-divergent-file-preservation.md
         - docs/adr/0026-workflow-guides-as-opt-in-collaboration-docs.md
@@ -828,6 +836,7 @@ docs:
         - docs/adr/0044-doc-map-derived-artifact.md
         - docs/adr/0047-modeling-capability-and-per-feature-design-loop-boundary.md
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
+        - docs/adr/0061-manifest-holds-the-template-text.md
         - docs/decisions/docmap-design.md
     - path: docs/memory/README.md
       title: '`docs/memory/` — Long-term Agent Memory'
