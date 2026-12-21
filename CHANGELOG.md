@@ -23,12 +23,21 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
   than 30 days ago, or has more than 200 lines
   ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+- `aikata doctor` checks the links in every document it validates, not only in
+  `AGENTS.md`. A broken link outside `AGENTS.md` is a warning, so
+  `doctor --strict` can now fail where it passed before.
 
 ### Changed
 
 - The `AGENTS.md` templates and the `track-context` skill name one owner for
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.
+
+### Fixed
+
+- `aikata doctor` and `aikata map` no longer read links shown in code as real
+  links, and understand link titles, `<...>` destinations, percent-encoding,
+  and links that start with `/`.
 
 ## [0.18.1] - 2026-12-21
 
