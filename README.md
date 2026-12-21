@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -489,6 +489,7 @@ aikata generate
   - [0054 — Sync Ignores the Render Date](./docs/adr/0054-sync-ignores-render-date.md)
   - [0055 — Skills Are the Plugin's Entry Points](./docs/adr/0055-skills-are-the-plugin-entry-points.md)
   - [0056 — Keep Lines Added Inside the Managed Block](./docs/adr/0056-keep-lines-added-inside-the-managed-block.md)
+  - [0057 — Check the Working State File](./docs/adr/0057-check-the-working-state-file.md)
 
 ### AI-tool entry points
 

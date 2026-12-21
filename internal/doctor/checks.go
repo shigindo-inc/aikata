@@ -311,10 +311,39 @@ func checkMemory(opts Options) ([]Issue, error) {
 	return issues, nil
 }
 
+// The working state in currentTaskFile describes work in flight, so it
+// misleads much sooner than a reference document does (ADR 0057).
+const (
+	currentTaskFile     = "docs/tasks/current.md"
+	maxUpdatedDays      = 365
+	maxCurrentTaskDays  = 30
+	maxCurrentTaskLines = 200
+)
+
+// checkCurrentTask warns when the working state has grown into a log.
+func checkCurrentTask(opts Options) ([]Issue, error) {
+	var issues []Issue
+	err := walkMarkdown(opts, func(rel string, body []byte) error {
+		if rel != currentTaskFile {
+			return nil
+		}
+		if n := len(strings.Split(strings.TrimRight(string(body), "\n"), "\n")); n > maxCurrentTaskLines {
+			issues = append(issues, Issue{
+				Level: LevelWarning, File: rel,
+				Code: "current-task.too-long",
+				Message: fmt.Sprintf("%d lines, more than %d; keep only what the next session needs to resume, and remove finished work",
+					n, maxCurrentTaskLines),
+			})
+		}
+		return nil
+	})
+	return issues, err
+}
+
 // checkUpdated warns when a frontmatter `updated:` field is older than
-// one year and rejects dates outside the YYYY-MM-DD format.
+// one year, or 30 days for the working state, and rejects dates outside the
+// YYYY-MM-DD format.
 func checkUpdated(opts Options) ([]Issue, error) {
-	cutoff := opts.Now.AddDate(-1, 0, 0)
 	var issues []Issue
 	err := walkMarkdown(opts, func(rel string, body []byte) error {
 		lines, _ := docmeta.ParseFrontmatter(body)
@@ -334,11 +363,15 @@ func checkUpdated(opts Options) ([]Issue, error) {
 			})
 			return nil
 		}
-		if t.Before(cutoff) {
+		maxDays, action := maxUpdatedDays, ""
+		if rel == currentTaskFile {
+			maxDays, action = maxCurrentTaskDays, "; check that it still describes the work in flight"
+		}
+		if int(opts.Now.Sub(t).Hours()/24) > maxDays {
 			issues = append(issues, Issue{
 				Level: LevelWarning, File: rel, Line: lineNum,
 				Code:    "updated.stale",
-				Message: fmt.Sprintf("updated %s is more than 365 days old", raw),
+				Message: fmt.Sprintf("updated %s is more than %d days old%s", raw, maxDays, action),
 			})
 		}
 		return nil

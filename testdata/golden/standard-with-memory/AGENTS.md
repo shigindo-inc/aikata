@@ -43,8 +43,9 @@ Read in this order:
 ## 4. Hard rules
 
 - **Never commit secrets.** Reference patterns in `.env.example`.
-- **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when you
-  start and finish work.
+- **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when work
+  starts and finishes. One person or agent owns the file: you, if you work
+  alone. Others send their updates to the owner.
 - **Add tests** for new code unless the change is documentation-only.
 - **Verify before declaring done.** If the project has tests or a build,
   run them and show the output before claiming a change is complete.
@@ -79,6 +80,5 @@ In order of preference:
    problem may already be documented.
 2. Check [`docs/adr/`](./docs/adr/) for past architectural decisions on
    the topic.
-3. Write the question down — add it to `docs/tasks/current.md` and
-   surface it to the maintainer rather than silently guessing on an
-   architecturally relevant point.
+3. Ask the maintainer, and write the question down where they will see
+   it, rather than silently guessing on an architecturally relevant point.
