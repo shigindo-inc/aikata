@@ -109,6 +109,13 @@ func TestAcceptConflict(t *testing.T) {
 			}
 		}
 	})
+	t.Run("a deleted file", func(t *testing.T) {
+		root, _ := setup(t)
+		removeFile(t, root, "SPEC.md")
+		if err := accept(root, "SPEC.md"); err == nil || !strings.Contains(err.Error(), "does not exist") {
+			t.Errorf("error = %v, want one that says the file does not exist", err)
+		}
+	})
 	t.Run("rejected", func(t *testing.T) {
 		root, _ := setup(t)
 		manifest := readFile(t, root, ".aikata/manifest.yaml")

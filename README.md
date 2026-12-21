@@ -252,7 +252,7 @@ aikata sync
 current state, the templates as your project last received them
 (recorded in `.aikata/manifest.yaml`), and the freshly rendered
 upstream templates. The merge works line by line: your edits stay, and
-template changes to other lines are added. Where both changed the same
+template changes to other lines are applied. Where both changed the same
 lines, git-merge-style markers (`<<<<<<<`, `|||||||`, `=======`,
 `>>>>>>>`) go around those lines for manual resolution.
 
@@ -281,8 +281,9 @@ sync:
 Such paths report the `owned` status and are never compared,
 conflict-markered, overwritten, or manifest-tracked.
 
-See [ADR 0011](./docs/adr/0011-aikata-sync-design.md) and
-[ADR 0025](./docs/adr/0025-sync-divergent-file-preservation.md) for the full
+See [ADR 0011](./docs/adr/0011-aikata-sync-design.md),
+[ADR 0025](./docs/adr/0025-sync-divergent-file-preservation.md), and
+[ADR 0061](./docs/adr/0061-manifest-holds-the-template-text.md) for the full
 merge contract.
 
 ### Monorepo layout (v0.6+)
