@@ -29,6 +29,11 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - The `AGENTS.md` templates and the `track-context` skill name one owner for
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.
+- The `AGENTS.md` templates say what to do when an ADR and the code differ: an
+  accepted ADR is a decision, not proof that the code follows it
+  ([#154](https://github.com/shigindo-inc/aikata/issues/154)).
+- The git workflow guide says how to check that a branch was merged before you
+  delete it. `git branch --merged` does not list squash-merged branches.
 
 ## [0.18.1] - 2026-12-21
 
