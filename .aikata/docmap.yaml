@@ -24,7 +24,7 @@ docs:
       title: ARCHITECTURE — How
       summary: This document explains **how** aikata is built and how it produces its output. For **what / why**, read [SPEC.md](./SPEC.md). For the **when**, read [ROADMAP.md](./ROADMAP.md). Individual decisions live under [`docs/adr/`](./docs/adr/).
       status: draft
-      updated: "2026-12-21"
+      updated: "2026-12-22"
       managed: true
       links:
         - CONTRIBUTING.md
@@ -88,7 +88,7 @@ docs:
       title: Contributing to aikata
       summary: Thanks for considering a contribution. aikata is a small Go CLI plus a set of canonical markdown documents, so most contributions touch either the `internal/` Go packages or the document set under repo root and `docs/`.
       status: draft
-      updated: "2026-06-01"
+      updated: "2026-12-22"
       managed: false
       links:
         - AGENTS.md
@@ -791,7 +791,7 @@ docs:
       title: Japanese Users
       summary: このページは、日本語で aikata を使いたい人向けの入口です。 詳細な仕様・設計・貢献ルールの正本は英語ドキュメントです。
       status: draft
-      updated: "2026-05-28"
+      updated: "2026-12-22"
       managed: false
       links:
         - AGENTS.md
@@ -855,7 +855,7 @@ docs:
       title: Memory — `project`
       summary: Ongoing context of the aikata project that is **not** derivable from code or git log alone — decisions about scope, priorities, deadlines, stakeholders, and current "north stars." See [`README.md`](./README.md) for write rules.
       status: draft
-      updated: "2026-05-31"
+      updated: "2026-12-22"
       managed: true
       links:
         - ROADMAP.md

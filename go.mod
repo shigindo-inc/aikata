@@ -1,6 +1,6 @@
 module github.com/shigindo-inc/aikata
 
-go 1.24
+go 1.27.0
 
 require (
 	github.com/spf13/cobra v1.10.2
