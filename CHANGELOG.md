@@ -36,6 +36,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   a user edit. A file with local edits and a pending template change now
   reports a conflict instead of dropping the change silently
   ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
+- `aikata sync` no longer reports a conflict in an edited file, or rewrites
+  an unedited one, only because the template was rendered on a later day.
+  An unedited file keeps its `updated:` date until its template changes
+  ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
+- A conflict in one file no longer leaves the other files with a stale
+  baseline, which made files nobody had edited conflict on a later run
+  ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
 
 ## [0.17.0] - 2026-11-27
 
