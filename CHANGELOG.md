@@ -50,9 +50,6 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
-
-### Fixed
-
 - `aikata doctor` and `aikata map` no longer read links shown in code as real
   links, and understand link titles, `<...>` destinations, percent-encoding,
   and links that start with `/`.
