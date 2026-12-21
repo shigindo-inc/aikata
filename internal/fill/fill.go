@@ -21,9 +21,9 @@
 // Scope resolution (no CLI overrides, so simpler than sync.derivePlan):
 //
 //   - Managed/partial project (a `.aikata/manifest.yaml` and/or
-//     `aikata.yaml` is present): preset/lang come from the manifest when
-//     present (else default), and the optional-component / stack / AI-tool
-//     set comes from `aikata.yaml`.
+//     `aikata.yaml` is present): the preset comes from the manifest, and
+//     everything else from `aikata.yaml` (ADR 0058). Without `aikata.yaml`
+//     the manifest's language is used.
 //   - Unmanaged repository (no `.aikata/`): default to scope=standard,
 //     lang=en, project name = the working-directory basename. standard is
 //     init's own default; fill is non-destructive, so unwanted documents
@@ -274,7 +274,7 @@ func resolvePlan(root string) (scaffold.Options, bool, error) {
 	if manifest.Preset != "" {
 		opts.Preset = manifest.Preset
 	}
-	if hasManifest {
+	if !hasConfig {
 		opts.Lang = manifest.Lang
 	}
 	if opts.Lang == "" {

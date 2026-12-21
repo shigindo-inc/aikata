@@ -75,7 +75,7 @@ func TestDerivePlan_SchemaV2_OptInComponentsOR(t *testing.T) {
 	cfg.Components.Prompts = true
 	cfg.Components.Env = true
 
-	plan := derivePlan(config.Manifest{}, cfg, false, overrides{})
+	plan := derivePlan(config.Manifest{}, cfg, ScopeChange{})
 
 	if !plan.WithModeling {
 		t.Errorf("components.modeling not honoured: %+v", plan)

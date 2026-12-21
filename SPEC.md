@@ -361,9 +361,12 @@ the update operation. See
   ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
 - Leave existing conflict markers untouched on retry. After all markers
   are removed from a manually resolved file, `--accept-conflict <path>`
-  records the current upstream hash for that path alone. Apply the same
-  render overrides used to produce the conflict. See
+  records the current upstream hash for that path alone. See
   [ADR 0048](./docs/adr/0048-accept-sync-conflicts-per-file.md).
+- Change the project with `--preset`, `--lang`, and `--with-monorepo`: a run
+  that writes saves them and names each change. `.aikata/aikata.yaml` owns the
+  language and the stacks, so an edit there takes effect on the next run
+  ([ADR 0058](./docs/adr/0058-sync-options-change-the-project.md)).
 - Honor a per-file ownership opt-out: paths listed under
   `sync.own` in `.aikata/aikata.yaml` report the `owned` status and are
   never rendered-compared, conflict-markered, overwritten, or
