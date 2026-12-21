@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -42,7 +42,9 @@ creates `.aikata/aikata.yaml` + `.aikata/manifest.yaml`, recording your
 files' ancestors as the *upstream* rendering so a later `aikata sync`
 treats your edits as `user-only-edit`. An unmanaged repo defaults to the
 `standard` scope — prune any document that does not fit, then run
-`aikata generate`. fill is idempotent and option-free
+`aikata generate`. If you already have a `CLAUDE.md`, follow
+[Scenario 2](#scenario-2--repo-already-has-a-hand-written-claudemd-or-cursorrules)
+first. fill is idempotent and option-free
 ([ADR 0042](./adr/0042-fill-command-for-canonical-document-completion.md)).
 
 **Manual merge (full control).** If you would rather review every
@@ -81,6 +83,11 @@ Generated AI-tool artifacts (`CLAUDE.md`, `.cursor/rules/main.mdc`,
 content of your hand-written files into `AGENTS.md` so the
 generators have one source of truth.
 
+Until you do, `aikata generate` writes nothing and names the files in the
+way. The same applies to a symbolic link, such as `CLAUDE.md` pointing to
+`AGENTS.md`
+([ADR 0060](./adr/0060-generate-replaces-only-its-own-files.md)).
+
 1. Save copies of your hand-written `CLAUDE.md` /
    `.cursor/rules/main.mdc` outside the repo.
 2. Migrate the operating rules into `AGENTS.md` §"Hard rules" and
@@ -88,8 +95,8 @@ generators have one source of truth.
    `templates/ai_tools/<tool>/extensions/` in your project (planned
    v1.0; for v0.x simply keep tool-specific tips inside `AGENTS.md`
    sections that are clearly delimited).
-3. Run `aikata generate`. The generated artifacts now reflect your
-   content.
+3. Delete the hand-written files or links, then run `aikata generate`. The
+   generated artifacts now reflect your content.
 4. Decide whether to commit the generated artifacts or gitignore
    them. The target-project default gitignores them — the
    managed-append writer (ADR 0018) keeps the artifact paths in the
