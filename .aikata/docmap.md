@@ -2,7 +2,7 @@
 
 > Machine-generated inventory of this project's document set (ADR 0044). Derived from `.aikata/docmap.yaml`; do not edit by hand — `aikata map` and the doctor freshness check keep it current.
 
-_generated: 2026-12-21_
+_generated: 2026-12-22_
 
 ## Documents
 
@@ -89,7 +89,7 @@ _generated: 2026-12-21_
 │   │   └── task-scoped-document-retrieval.md — Task-scoped document retrieval and recurring questions · draft · 2026-11-27 · (external)
 │   ├── adoption.md — Adopting aikata in an existing repository · draft · 2026-12-21 · (external)
 │   ├── japanese-users.ja.md — Japanese Users · draft · 2026-05-28 · (external)
-│   ├── layout.md — Recommended Layout — the aikata structure on one page · draft · 2026-08-14 · (external)
+│   ├── layout.md — Recommended Layout — the aikata structure on one page · draft · 2026-12-22 · (external)
 │   ├── roadmap-archive.md — ROADMAP archive — released milestones (Phase 1 – v0.15.2) · draft · 2026-11-18 · (external)
 │   └── troubleshooting.md — Troubleshooting · draft · 2026-05-23
 ├── AGENTS.md — Agent Instructions for aikata Development · draft · 2026-05-31
@@ -139,7 +139,7 @@ _generated: 2026-12-21_
 - `docs/decisions/open-questions.md` → `ROADMAP.md`, `SPEC.md`, `docs/adr/0002-agents-md-as-canonical.md`, `docs/adr/0003-do-no-harm-policy.md`, `docs/adr/0004-long-term-memory-slot.md`, `docs/adr/0005-cursor-codex-pass-through.md`, `docs/adr/0006-locale-and-japanese-documentation-policy.md`, `docs/adr/0015-first-party-skill-plugin-distribution.md`, `docs/adr/0017-post-init-command-taxonomy.md`, `docs/adr/0021-doctor-scope-and-exclusion.md`, `docs/adr/0025-sync-divergent-file-preservation.md`, `docs/adr/0027-verification-expectation-in-generated-templates.md`, `docs/adr/0028-prioritize-core-concept-stabilization.md`, `docs/adr/0032-split-channel-publication-by-distribution-value.md`, `docs/adr/0033-doctor-default-scope-direction.md`, `docs/adr/0036-codex-native-distribution.md`, `docs/adr/0037-tighten-adoption-mutation-boundaries.md`, `docs/adr/0039-documentation-hygiene-and-context-budget.md`, `docs/adr/0042-fill-command-for-canonical-document-completion.md`, `docs/adr/0044-doc-map-derived-artifact.md`, `docs/adr/0045-documentation-value-model.md`, `docs/adr/0047-modeling-capability-and-per-feature-design-loop-boundary.md`, `docs/decisions/docmap-design.md`
 - `docs/decisions/v0.9-core-concept-stabilization.md` → `CHANGELOG.md`, `ROADMAP.md`, `docs/adr/0028-prioritize-core-concept-stabilization.md`, `docs/adr/0029-stack-brief-layout-convention.md`, `docs/adr/0030-trim-stack-briefs-to-standard-guardrails.md`, `docs/adr/0033-doctor-default-scope-direction.md`, `docs/adr/0034-reusable-prompts-opt-in-capability.md`, `docs/adr/0037-tighten-adoption-mutation-boundaries.md`, `docs/adr/0039-documentation-hygiene-and-context-budget.md`
 - `docs/japanese-users.ja.md` → `AGENTS.md`, `ARCHITECTURE.md`, `GLOSSARY.md`, `README.md`, `ROADMAP.md`, `SPEC.md`, `docs/adr/0006-locale-and-japanese-documentation-policy.md`
-- `docs/layout.md` → `ARCHITECTURE.md`, `GLOSSARY.md`, `SPEC.md`, `docs/adr/0001-record-architecture-decisions.md`, `docs/adr/0002-agents-md-as-canonical.md`, `docs/adr/0004-long-term-memory-slot.md`, `docs/adr/0008-aikata-owned-config-directory.md`, `docs/adr/0014-manifest-living-record.md`, `docs/adr/0016-aikata-yaml-schema-v2.md`, `docs/adr/0026-workflow-guides-as-opt-in-collaboration-docs.md`, `docs/adr/0029-stack-brief-layout-convention.md`, `docs/adr/0031-brand-exploration-documents-as-one-off-artifacts.md`, `docs/adr/0033-doctor-default-scope-direction.md`, `docs/adr/0034-reusable-prompts-opt-in-capability.md`, `docs/adr/0037-tighten-adoption-mutation-boundaries.md`, `docs/adr/0039-documentation-hygiene-and-context-budget.md`, `docs/adr/0044-doc-map-derived-artifact.md`, `docs/adr/0047-modeling-capability-and-per-feature-design-loop-boundary.md`, `docs/decisions/docmap-design.md`
+- `docs/layout.md` → `ARCHITECTURE.md`, `GLOSSARY.md`, `SPEC.md`, `docs/adr/0001-record-architecture-decisions.md`, `docs/adr/0002-agents-md-as-canonical.md`, `docs/adr/0004-long-term-memory-slot.md`, `docs/adr/0008-aikata-owned-config-directory.md`, `docs/adr/0014-manifest-living-record.md`, `docs/adr/0016-aikata-yaml-schema-v2.md`, `docs/adr/0025-sync-divergent-file-preservation.md`, `docs/adr/0026-workflow-guides-as-opt-in-collaboration-docs.md`, `docs/adr/0029-stack-brief-layout-convention.md`, `docs/adr/0031-brand-exploration-documents-as-one-off-artifacts.md`, `docs/adr/0033-doctor-default-scope-direction.md`, `docs/adr/0034-reusable-prompts-opt-in-capability.md`, `docs/adr/0037-tighten-adoption-mutation-boundaries.md`, `docs/adr/0039-documentation-hygiene-and-context-budget.md`, `docs/adr/0044-doc-map-derived-artifact.md`, `docs/adr/0047-modeling-capability-and-per-feature-design-loop-boundary.md`, `docs/adr/0056-keep-lines-added-inside-the-managed-block.md`, `docs/decisions/docmap-design.md`
 - `docs/memory/README.md` → `AGENTS.md`, `docs/adr/0004-long-term-memory-slot.md`, `docs/memory/feedback.md`, `docs/memory/project.md`, `docs/memory/reference.md`, `docs/memory/user.md`
 - `docs/memory/feedback.md` → `AGENTS.md`, `docs/memory/README.md`
 - `docs/memory/project.md` → `ROADMAP.md`, `SPEC.md`, `docs/adr/0028-prioritize-core-concept-stabilization.md`, `docs/decisions/v0.9-core-concept-stabilization.md`, `docs/memory/README.md`

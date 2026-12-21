@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-08-14
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -66,6 +66,18 @@ The surface `aikata doctor` manages by default (`managedDocGlobs`).
 | `docs/design/` | One-off brand-exploration artifacts | `new app-icon` / `new mascot` | [ADR 0031](./adr/0031-brand-exploration-documents-as-one-off-artifacts.md) |
 | `docs/prompts.md` | Reusable-prompt library | `enable prompts` | [ADR 0034](./adr/0034-reusable-prompts-opt-in-capability.md) |
 | `docs/monorepo.md` + `apps/**/AGENTS.md` | Monorepo per-app instructions | `enable monorepo` | — |
+
+### Editing these files
+
+The scaffolded files are yours to edit. `aikata sync` keeps your version, on
+every run. If the template of a file you edited changes too, `sync` reports a
+conflict and marks both versions in the file.
+
+To stop comparing a file that you took over, such as `README.md`, list it
+under `sync.own` in `.aikata/aikata.yaml`
+([ADR 0025](./adr/0025-sync-divergent-file-preservation.md)). In
+`.gitignore`, write your lines outside the aikata block
+([ADR 0056](./adr/0056-keep-lines-added-inside-the-managed-block.md)).
 
 ## 3. Machine zone (`.aikata/`) and transient paths
 
