@@ -30,6 +30,14 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.
 
+### Fixed
+
+- A guide added with `aikata enable stack` stays managed. The next
+  `aikata sync` used to drop it from the manifest, so it got no more template
+  updates. If that happened to you, `sync` picks the guide up again. If you
+  edited it, `sync` reports one conflict
+  ([#210](https://github.com/shigindo-inc/aikata/issues/210)).
+
 ## [0.18.1] - 2026-12-21
 
 **An update no longer drops your lines from `.gitignore`.** Patterns added
