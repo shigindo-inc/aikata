@@ -54,6 +54,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata generate` without `.aikata/aikata.yaml` tells you to run
   `aikata fill`. It told you to run `aikata init`, which does not help in a
   project created with `--scope minimal`.
+- `aikata generate` no longer replaces a `CLAUDE.md` or
+  `.cursor/rules/main.mdc` that aikata did not generate. Running it after
+  `aikata fill` in a repository with a hand-written `CLAUDE.md` erased that
+  file without a warning. When `CLAUDE.md` was a symbolic link to `AGENTS.md`,
+  it erased `AGENTS.md`. It now writes nothing, names the paths, and exits
+  with code 2
+  ([ADR 0060](./docs/adr/0060-generate-replaces-only-its-own-files.md)).
 - After `aikata sync --lang ja`, `aikata enable` no longer writes English
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
