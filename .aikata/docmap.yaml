@@ -629,7 +629,7 @@ docs:
       managed: true
     - path: docs/adr/0053-git-workflow-mode.md
       title: ADR 0053 — Git workflow mode
-      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0026 (workflow guides; this ADR adds a setting to its git guide), ADR 0003 (Do-No-Harm Policy), ADR 0014 (what the manifest records), ADR 0016 (`.aikata/aikata.yaml` schema v2), ADR 0025 (how sync treats edited files)'
+      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0026 (workflow guides; this ADR adds a setting to its git guide), ADR 0003 (Do-No-Harm Policy), ADR 0014 (what the manifest records; its body stays immutable, and this ADR supersedes its edge case "`aikata add` overwriting a manifest entry"), ADR 0016 (`.aikata/aikata.yaml` schema v2), ADR 0025 (how sync treats edited files)'
       status: draft
       updated: "2026-12-21"
       managed: true

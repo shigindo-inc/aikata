@@ -12,8 +12,10 @@ audience: [human, agent]
 - **Date**: 2026-12-21
 - **Related**: ADR 0026 (workflow guides; this ADR adds a setting to its
   git guide), ADR 0003 (Do-No-Harm Policy), ADR 0014 (what the manifest
-  records), ADR 0016 (`.aikata/aikata.yaml` schema v2), ADR 0025 (how sync
-  treats edited files)
+  records; its body stays immutable, and this ADR supersedes its edge case
+  "`aikata add` overwriting a manifest entry"), ADR 0016
+  (`.aikata/aikata.yaml` schema v2), ADR 0025 (how sync treats edited
+  files)
 
 ## Context
 
@@ -66,10 +68,15 @@ drops keys it does not know the next time it saves the file.
 8. An absent block means no mode is declared. The guide then renders
    exactly as before this ADR, so existing projects see no sync diff.
 
-Re-running enable no longer replaces the manifest entry of a guide that is
-already recorded. If it did, running it between editing `git.mode` and
-`aikata sync` would record the new rendering as the ancestor, and sync
-would keep the old guide as a user edit.
+`enable` and `fill` no longer replace the manifest entry of a file that is
+already recorded, unless the file on disk is the new rendering. This
+supersedes the edge case "`aikata add` overwriting a manifest entry" in ADR
+0014, which moved the entry to the latest template even though the file
+still held the older one. With the old rule, running either command
+between editing `git.mode` and `aikata sync` would record the new rendering
+as the ancestor, and sync would keep the old guide as a user edit. The rule
+applies to every file they record, because a template update was lost the
+same way.
 
 ## Consequences
 
@@ -79,6 +86,9 @@ would keep the old guide as a user edit.
 - aikata v0.17.0 and earlier do not know the key and drop the block when
   they save the file. The guide then no longer matches the config until
   the block is restored.
+- A file with local edits and a pending template change now conflicts in
+  `aikata sync` even after `enable` or `fill`. Before, those commands made
+  sync drop the change silently.
 - A guide with local edits conflicts when the mode changes, as with any
   other template change (ADR 0025).
 - Merging into a branch other than `main`, such as a release integration
@@ -104,4 +114,4 @@ would keep the old guide as a user edit.
   path, including the v1 migration.
 - A test that enabling another capability keeps the block.
 - Sync tests for changing the mode, changing it with an edited guide,
-  re-running enable before sync, and an undeclared project having no diff.
+  running enable or fill before sync, and an undeclared project having no diff.

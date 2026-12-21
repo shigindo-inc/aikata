@@ -264,3 +264,47 @@ func manifestPaths(m config.Manifest) []string {
 	}
 	return out
 }
+
+// TestRecordInManifest_ExistingEntry pins when an entry moves: only once
+// the file on disk is the new rendering.
+func TestRecordInManifest_ExistingEntry(t *testing.T) {
+	const path, before, after = "docs/prompts.md", "old template\n", "new template\n"
+	cases := []struct {
+		name   string
+		onDisk string
+		want   string
+	}{
+		{name: "file still has the old template", onDisk: before, want: before},
+		{name: "file has user edits", onDisk: "edited\n", want: before},
+		{name: "file is the new rendering", onDisk: after, want: after},
+		{name: "file is absent", want: before},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			seedAikataConfig(t, root, "demo", "en")
+			if err := RecordInManifest(root, map[string]string{path: before}); err != nil {
+				t.Fatal(err)
+			}
+			if tc.onDisk != "" {
+				full := filepath.Join(root, filepath.FromSlash(path))
+				if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(full, []byte(tc.onDisk), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := RecordInManifest(root, map[string]string{path: after}); err != nil {
+				t.Fatal(err)
+			}
+			m, err := config.LoadManifest(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(m.Files) != 1 || m.Files[0].SHA256 != config.HashContent([]byte(tc.want)) {
+				t.Errorf("manifest = %+v, want the hash of %q", m.Files, tc.want)
+			}
+		})
+	}
+}

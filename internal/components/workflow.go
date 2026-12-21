@@ -1,9 +1,7 @@
 package components
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -61,9 +59,9 @@ func (workflowComponent) Status() string { return StatusActive }
 //     non-zero with the known set in the error message.
 //   - If docs/workflows/<domain>.md is absent, render the built-in
 //     guide. Existing on-disk files are never overwritten.
-//   - The rendered guide is recorded in the manifest (ADR 0014) so a
-//     user-customised guide registers as user-only-edit on the next sync.
-//     An entry that already exists for an on-disk guide is kept.
+//   - The rendered guide is recorded in the manifest unconditionally
+//     (ADR 0014) so a user-customised guide registers as user-only-edit
+//     on the next sync.
 //   - If aikata.yaml workflows: does not already include the domain, add
 //     it via config.Save (atomic).
 //   - Registering git or writing its guide records `git.mode` (ADR 0053):
@@ -174,19 +172,9 @@ func (workflowComponent) Add(ctx AddContext) error {
 		}
 	}
 
-	// Re-recording an existing guide after `git.mode` was edited but before
-	// `aikata sync` ran would make the new mode the ancestor. Sync would
-	// then take the old guide for a user edit and never apply the switch.
-	recorded := false
-	if fileExists {
-		if recorded, err = manifestRecords(ctx.TargetDir, guideRel); err != nil {
-			return err
-		}
-	}
-	if !recorded {
-		if rerr := RecordInManifest(ctx.TargetDir, map[string]string{guideRel: rendered}); rerr != nil {
-			return rerr
-		}
+	// Record the guide in the manifest unconditionally (ADR 0014).
+	if rerr := RecordInManifest(ctx.TargetDir, map[string]string{guideRel: rendered}); rerr != nil {
+		return rerr
 	}
 
 	if !cfgHasWorkflow || modeChanged {
@@ -256,24 +244,6 @@ func resolveGitMode(requested, declared config.GitMode, guideRel string, guideEx
 		return declared, nil
 	}
 	return config.DefaultGitMode, nil
-}
-
-// manifestRecords reports whether the manifest has an entry for path. An
-// absent manifest has none.
-func manifestRecords(targetDir, path string) (bool, error) {
-	m, err := config.LoadManifest(targetDir)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return false, nil
-		}
-		return false, fmt.Errorf("components: workflow: load manifest: %w", err)
-	}
-	for _, f := range m.Files {
-		if f.Path == path {
-			return true, nil
-		}
-	}
-	return false, nil
 }
 
 // RenderWorkflowGuide renders the built-in guide for one workflow

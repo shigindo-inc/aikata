@@ -181,3 +181,40 @@ func TestFill_RestoresGitGuideInDeclaredMode(t *testing.T) {
 		t.Errorf("guide should follow the declared mode; got:\n%s", body)
 	}
 }
+
+// TestFill_KeepsPendingModeSwitchVisibleToSync: fill leaves the existing
+// guide alone, so it must leave the guide's baseline alone too.
+func TestFill_KeepsPendingModeSwitchVisibleToSync(t *testing.T) {
+	tmp := t.TempDir()
+	cfg := config.Default("demo", "en")
+	cfg.Workflows = []string{config.GitWorkflow}
+	cfg.Git.Mode = config.GitModeBranch
+	if err := config.Save(tmp, cfg); err != nil {
+		t.Fatal(err)
+	}
+	run(t, tmp)
+	baseline := func() string {
+		t.Helper()
+		m, err := config.LoadManifest(tmp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range m.Files {
+			if f.Path == "docs/workflows/git.md" {
+				return f.SHA256
+			}
+		}
+		t.Fatal("guide is not in the manifest")
+		return ""
+	}
+	before := baseline()
+
+	cfg.Git.Mode = config.GitModeWorktree
+	if err := config.Save(tmp, cfg); err != nil {
+		t.Fatal(err)
+	}
+	run(t, tmp)
+	if baseline() != before {
+		t.Error("fill moved the baseline of a guide it did not write")
+	}
+}

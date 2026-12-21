@@ -30,9 +30,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
-- Re-running `aikata enable workflow git` keeps the guide's existing
-  manifest entry, so it no longer hides a pending template change from
-  `aikata sync`.
+- Running `aikata enable` or `aikata fill` before `aikata sync` no longer
+  hides a pending template change. Both used to record the new template as
+  the baseline of a file they left untouched, so sync kept the old text as
+  a user edit. A file with local edits and a pending template change now
+  reports a conflict instead of dropping the change silently
+  ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 
 ## [0.17.0] - 2026-11-27
 
