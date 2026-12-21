@@ -7,64 +7,31 @@ import (
 	"github.com/shigindo-inc/aikata/internal/scaffold"
 )
 
-// overrides carries one-off CLI scope overrides into derivePlan. Each
-// pointer field is nil when the user did not pass the matching CLI
-// flag. Per ADR 0013, overrides have the highest priority in the
-// scope-derivation hierarchy (CLI > manifest > aikata.yaml > defaults)
-// and are intentionally **not** written back to either config or the
-// manifest — they are a transient lens over one sync invocation.
-type overrides struct {
-	Preset       *string
-	Lang         *string
-	Stacks       *[]string
-	WithMonorepo *bool
-}
-
 // derivePlan returns the options sync should re-render the project with.
-// The hierarchy is:
+// cfg already carries the requested change.
 //
-//  1. CLI overrides (sticky for one invocation only).
-//  2. The manifest (init-time + post-init `aikata add` history, per
-//     ADR 0014).
-//  3. `.aikata/aikata.yaml` preferences ([scaffold.OptionsFromConfig]).
-//  4. Defaults (preset=standard, lang=en).
-//
-// In manifest-present mode the manifest is the primary source for
-// preset / lang, and the component flags are the union of both sources:
-// the manifest records "files that exist", aikata.yaml records the
-// user's intent, and both signals together cover post-init opt-ins the
-// manifest may not have grown yet (especially for legacy projects).
-//
-// In rebaseline mode (manifest absent) the manifest contributes
-// nothing and aikata.yaml plus defaults carry the load. Per ADR 0011
-// D4, rebaseline writes a manifest using the **upstream rendering**
-// as the ancestor, so honouring aikata.yaml here is how the user's
-// preferences make it into that initial render.
-func derivePlan(ancestor config.Manifest, cfg config.AikataYaml, manifestPresent bool, ov overrides) scaffold.Options {
+//   - Lang and stacks come from `.aikata/aikata.yaml`, as in every other
+//     command (ADR 0058).
+//   - The preset comes from change, then from the manifest, because
+//     aikata.yaml does not record it, and then defaults to standard.
+//   - A component is on when either file shows it: the manifest knows which
+//     files exist, aikata.yaml what the user wants (ADR 0013). Only an
+//     explicit change of monorepo overrules the manifest.
+func derivePlan(ancestor config.Manifest, cfg config.AikataYaml, change ScopeChange) scaffold.Options {
 	plan := scaffold.OptionsFromConfig(cfg)
-	if manifestPresent {
-		plan.Preset = ancestor.Preset
-		plan.Lang = ancestor.Lang
-		inferFlags(ancestor, &plan)
-	} else {
+	inferFlags(ancestor, &plan)
+	if plan.Lang == "" {
+		plan.Lang = "en"
+	}
+	plan.Preset = ancestor.Preset
+	if change.Preset != nil {
+		plan.Preset = *change.Preset
+	}
+	if plan.Preset == "" {
 		plan.Preset = "standard"
-		if plan.Lang == "" {
-			plan.Lang = "en"
-		}
 	}
-
-	// nil-checked so absent flags don't clear the values derived above.
-	if ov.Preset != nil {
-		plan.Preset = *ov.Preset
-	}
-	if ov.Lang != nil {
-		plan.Lang = *ov.Lang
-	}
-	if ov.Stacks != nil {
-		plan.Stacks = append([]string(nil), (*ov.Stacks)...)
-	}
-	if ov.WithMonorepo != nil {
-		plan.WithMonorepo = *ov.WithMonorepo
+	if change.WithMonorepo != nil {
+		plan.WithMonorepo = *change.WithMonorepo
 	}
 	return plan
 }

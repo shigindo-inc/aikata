@@ -51,8 +51,7 @@ aikata sync                  # apply the merge plan
 same run, so this is where doc-schema migration happens. If sync writes
 conflict markers (`<<<<<<<` / `=======` / `>>>>>>>`), review the two
 sides with the user. After editing a file and removing all markers,
-use `aikata sync --accept-conflict <path>` with the same render overrides
-to record the resolution. Check the installed `aikata sync --help`
+use `aikata sync --accept-conflict <path>` to record the resolution. Check the installed `aikata sync --help`
 for flag availability.
 
 Note the boundary: `sync` respects deletions and will **not** restore a
