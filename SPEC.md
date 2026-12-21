@@ -289,9 +289,13 @@ outside the git repository (the nearest directory holding `.git`)
 only, never user-level files such as `~/.claude` or `~/.codex`, and
 counts bytes, not tokens (§8).
 
-- Claude Code: `CLAUDE.md` then `CLAUDE.local.md` in every directory from
-  the filesystem root down, across git boundaries, each followed by its
-  `@path` imports (resolved next to the importing file, up to four hops).
+- Claude Code: `CLAUDE.md`, `.claude/CLAUDE.md`, the rules in
+  `.claude/rules/` that load at session start, then `CLAUDE.local.md`, in
+  every directory from the filesystem root down, across git boundaries.
+  Each file is followed by its `@path` imports (resolved next to the
+  importing file, up to four hops). When none of the three `CLAUDE` files
+  has text, `AGENTS.md` and `.claude/AGENTS.md` take their place
+  ([ADR 0059](./docs/adr/0059-list-every-claude-code-instruction-file.md)).
   In a linked worktree (`.git` is a file) the walk starts at the worktree
   root instead.
 - Codex: `AGENTS.override.md`, else `AGENTS.md`, one per directory, from
@@ -303,9 +307,11 @@ counts bytes, not tokens (§8).
 Issues: `context.outside-repo` (info) for a file loaded from outside the
 repository, with the `claudeMdExcludes` glob that would skip it and a
 reminder that exclusion drops the whole file; `context.duplicate-paragraph`
-(info) for paragraphs repeated verbatim across loaded files; and
+(info) for paragraphs repeated verbatim across loaded files;
 `context.codex-over-limit` (warning) when Codex's files pass its 32 KiB
-`project_doc_max_bytes` default. `--json` emits
+`project_doc_max_bytes` default; and `context.agents-not-loaded` (warning)
+for an `AGENTS.md` in the repository that Claude Code ignores because a
+`CLAUDE` file applies and none imports it. `--json` emits
 `{"version": 1, "kind": "context", "directory", "repository_root", "tools", "issues", "summary"}`,
 where each `tools` entry lists `files` (`path`, `bytes`,
 `outside_repository`, `imported_by`), `total_bytes`, and `notes`.
@@ -320,6 +326,9 @@ where each `tools` entry lists `files` (`path`, `bytes`,
 
 - Read `.aikata/aikata.yaml` and determine enabled AI tools.
 - For each enabled tool, emit its expected file(s).
+- Replace only files that aikata generated. If a target is any other file, or
+  a symbolic link is in its path, write nothing, name every such path, and
+  exit 2 ([ADR 0060](./docs/adr/0060-generate-replaces-only-its-own-files.md)).
 - Add generated artifact paths to `.gitignore` of the **target project** by
   default (see Do-No-Harm policy for the exception in aikata itself).
 

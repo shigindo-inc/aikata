@@ -5,7 +5,7 @@ files:
     - path: .gitignore
       sha256: 3ad73c912bd203384326b913637849a344d198f9b438e990b65c68dce314d052
     - path: AGENTS.md
-      sha256: 5c3ffae794f59b0c5d7ef0d04a9a397a547c61b1cdff1790d6a9b1f2fb631150
+      sha256: 76263458fe4f9d535026cfd6068dd34f0f5d41f829a9549d7c19a4ced80fc844
     - path: ARCHITECTURE.md
       sha256: fdda92ee6405151eaa6d421d5e278dbc191b979b38e8463ea1fed4356455e1b0
     - path: GLOSSARY.md

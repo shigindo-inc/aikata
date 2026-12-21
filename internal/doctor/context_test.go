@@ -457,8 +457,183 @@ func TestInspectContext_ExternalImportNote(t *testing.T) {
 	}
 	// The parent's @AGENTS.md resolves outside the child directory.
 	notes := strings.Join(toolByName(t, report, "claude").Notes, "\n")
-	if !strings.Contains(notes, "1 import(s) resolve outside this directory") {
+	if !strings.Contains(notes, "1 import(s) or linked rule(s) resolve outside this directory") {
 		t.Errorf("notes should count the external import:\n%s", notes)
+	}
+}
+
+// TestInspectContext_ClaudeLoadOrder pins the load lists measured with
+// Claude Code 2.1.353 (ADR 0059). Each case runs in parent/child, a
+// repository of its own.
+func TestInspectContext_ClaudeLoadOrder(t *testing.T) {
+	tests := []struct {
+		name       string
+		files      map[string]string
+		want       []string
+		wantUnread []string
+	}{
+		{
+			name: "every kind of file, parent first",
+			files: map[string]string{
+				".claude/CLAUDE.md":             "p\n",
+				".claude/rules/x.md":            "p rule\n",
+				"child/CLAUDE.md":               "c\n",
+				"child/.claude/CLAUDE.md":       "c dot\n",
+				"child/.claude/rules/a.md":      "a\n",
+				"child/.claude/rules/sub/b.md":  "b\n",
+				"child/.claude/rules/scoped.md": "---\npaths: [\"src/**\"]\n---\nscoped\n",
+				"child/.claude/rules/notes.txt": "not a rule\n",
+				"child/CLAUDE.local.md":         "mine\n",
+			},
+			want: []string{
+				".claude/CLAUDE.md", ".claude/rules/x.md", "child/CLAUDE.md", "child/.claude/CLAUDE.md",
+				"child/.claude/rules/a.md", "child/.claude/rules/sub/b.md", "child/CLAUDE.local.md",
+			},
+		},
+		{
+			name: "AGENTS.md without any CLAUDE.md",
+			files: map[string]string{
+				"AGENTS.md":                "p\n",
+				".claude/rules/x.md":       "p rule\n",
+				"child/AGENTS.md":          "@imp.md\n",
+				"child/imp.md":             "imported\n",
+				"child/.claude/AGENTS.md":  "c dot\n",
+				"child/.claude/rules/a.md": "a\n",
+			},
+			want: []string{
+				".claude/rules/x.md", "AGENTS.md", "child/.claude/rules/a.md", "child/AGENTS.md",
+				"child/imp.md", "child/.claude/AGENTS.md",
+			},
+		},
+		{
+			name:  "a CLAUDE.md without text does not count",
+			files: map[string]string{"CLAUDE.md": " \n", "child/CLAUDE.md": "<!-- a\nnote -->\n", "child/AGENTS.md": "c\n"},
+			want:  []string{"child/AGENTS.md"},
+		},
+		{
+			name:       "a personal CLAUDE.local.md hides AGENTS.md",
+			files:      map[string]string{"child/CLAUDE.local.md": "mine\n", "child/AGENTS.md": "c\n"},
+			want:       []string{"child/CLAUDE.local.md"},
+			wantUnread: []string{"child/AGENTS.md"},
+		},
+		{
+			name:       "a parent CLAUDE.md hides AGENTS.md; the parent's own is not reported",
+			files:      map[string]string{"CLAUDE.md": "p\n", "AGENTS.md": "p agents\n", "child/AGENTS.md": "c\n"},
+			want:       []string{"CLAUDE.md"},
+			wantUnread: []string{"child/AGENTS.md"},
+		},
+		{
+			name:  "a copy of AGENTS.md loses nothing",
+			files: map[string]string{"child/CLAUDE.md": "same\n", "child/AGENTS.md": "same\n"},
+			want:  []string{"child/CLAUDE.md"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			files := map[string]string{filepath.Join(root, "child", ".git", "HEAD"): "ref: refs/heads/main\n"}
+			for rel, body := range tt.files {
+				files[filepath.Join(root, filepath.FromSlash(rel))] = body
+			}
+			writeFiles(t, files)
+			child := filepath.Join(root, "child")
+			report, err := inspectContext(child, []string{"claude"}, root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, f := range report.Tools[0].Files {
+				got = append(got, relTo(t, root, f.Path))
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("files = %q, want %q", got, tt.want)
+			}
+			var unread []string
+			for _, iss := range issuesWithCode(report, CodeContextAgentsNotLoaded) {
+				if iss.Level != LevelWarning {
+					t.Errorf("level = %s, want warning", iss.Level)
+				}
+				unread = append(unread, relTo(t, root, filepath.Join(child, iss.File)))
+			}
+			if !reflect.DeepEqual(unread, tt.wantUnread) {
+				t.Errorf("unread = %q, want %q", unread, tt.wantUnread)
+			}
+		})
+	}
+}
+
+func TestInspectContext_LinkedRules(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(root, "repo")
+	writeFiles(t, map[string]string{
+		filepath.Join(repo, ".git", "HEAD"):            "ref: refs/heads/main\n",
+		filepath.Join(repo, "docs", "in.md"):           "inside\n",
+		filepath.Join(repo, ".claude/rules", "a.md"):   "a\n",
+		filepath.Join(root, "shared", "rules", "e.md"): "outside\n",
+	})
+	rules := filepath.Join(repo, ".claude", "rules")
+	for link, target := range map[string]string{
+		"in.md":    filepath.Join(repo, "docs", "in.md"),
+		"shared":   filepath.Join(root, "shared", "rules"),
+		"loop":     rules,
+		"gone.md":  filepath.Join(root, "missing.md"),
+		"again.md": filepath.Join(rules, "a.md"),
+	} {
+		if err := os.Symlink(target, filepath.Join(rules, link)); err != nil {
+			t.Skipf("symlinks are not available: %v", err)
+		}
+	}
+	report, err := inspectContext(repo, []string{"claude"}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claude := toolByName(t, report, "claude")
+	var got []string
+	for _, f := range claude.Files {
+		got = append(got, relTo(t, root, f.Path))
+	}
+	want := []string{"repo/.claude/rules/a.md", "repo/docs/in.md", "shared/rules/e.md"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("files = %q, want %q", got, want)
+	}
+	if notes := strings.Join(claude.Notes, "\n"); !strings.Contains(notes, "1 import(s) or linked rule(s) resolve outside") {
+		t.Errorf("notes should count the linked rule outside the directory:\n%s", notes)
+	}
+}
+
+// TestIsPathScoped pins what Claude Code 2.1.353 left out at session start
+// (ADR 0059).
+func TestIsPathScoped(t *testing.T) {
+	for frontmatter, want := range map[string]bool{
+		`paths: ["src/**"]`:        true,
+		`paths: src/**`:            true,
+		`paths: ["src/**", "**"]`:  true,
+		`paths: "**/*"`:            true,
+		"paths:\n  - src/**":       true,
+		`paths: [a`:                true,
+		"title: [x\npaths: src/**": true,
+		`paths: "**"`:              false,
+		`paths: ["**", "**"]`:      false,
+		`paths:`:                   false,
+		`paths: []`:                false,
+		`paths: ""`:                false,
+		`paths: 3`:                 false,
+		`title: x`:                 false,
+		`title: [x`:                false,
+		"title: x\nPaths: src/**":  false,
+	} {
+		if got := isPathScoped([]byte("---\n" + frontmatter + "\n---\nrule\n")); got != want {
+			t.Errorf("isPathScoped(%q) = %v, want %v", frontmatter, got, want)
+		}
+	}
+	if isPathScoped([]byte("---\npaths: src/**\n\nno closing marker\n")) {
+		t.Error("a rule without a closing marker has no frontmatter")
 	}
 }
 

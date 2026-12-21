@@ -410,8 +410,10 @@ Then regenerate tool-specific artifacts:
 aikata generate
 ```
 
-`aikata generate` overwrites generated tool-specific artifacts such as
-`CLAUDE.md`; keep canonical instructions in `AGENTS.md`.
+`aikata generate` overwrites the files it generated, such as `CLAUDE.md`,
+including edits made to them; keep canonical instructions in `AGENTS.md`. If
+one of those paths holds a file aikata did not generate, or a symbolic link,
+it writes nothing and tells you which path to resolve.
 
 ---
 
@@ -491,6 +493,8 @@ aikata generate
   - [0056 — Keep Lines Added Inside the Managed Block](./docs/adr/0056-keep-lines-added-inside-the-managed-block.md)
   - [0057 — Check the Working State File](./docs/adr/0057-check-the-working-state-file.md)
   - [0058 — Sync Options Change the Project](./docs/adr/0058-sync-options-change-the-project.md)
+  - [0059 — List Every Instruction File Claude Code Loads](./docs/adr/0059-list-every-claude-code-instruction-file.md)
+  - [0060 — Generate Replaces Only Its Own Files](./docs/adr/0060-generate-replaces-only-its-own-files.md)
 
 ### AI-tool entry points
 

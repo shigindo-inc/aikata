@@ -26,12 +26,22 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` checks the links in every document it validates, not only in
   `AGENTS.md`. A broken link outside `AGENTS.md` is a warning, so
   `doctor --strict` can now fail where it passed before.
+- `aikata doctor --context` lists every file Claude Code loads at session
+  start: `.claude/CLAUDE.md`, the rules in `.claude/rules/`, and `AGENTS.md`
+  when Claude Code reads it directly. It warns when Claude Code ignores
+  `AGENTS.md`, for example because of a personal `CLAUDE.local.md`
+  ([ADR 0059](./docs/adr/0059-list-every-claude-code-instruction-file.md)).
 
 ### Changed
 
 - The `AGENTS.md` templates and the `track-context` skill name one owner for
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.
+- The `AGENTS.md` templates say what to do when an ADR and the code differ: an
+  accepted ADR is a decision, not proof that the code follows it
+  ([#154](https://github.com/shigindo-inc/aikata/issues/154)).
+- The git workflow guide says how to check that a branch was merged before you
+  delete it. `git branch --merged` does not list squash-merged branches.
 - `aikata sync --preset`, `--lang`, and `--with-monorepo` save the setting
   they change, and `sync` names it. The help said that they apply to one run,
   but later runs used them too. Add `--dry-run` to try one without writing
@@ -46,6 +56,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata generate` no longer replaces a `CLAUDE.md` or
+  `.cursor/rules/main.mdc` that aikata did not generate. Running it after
+  `aikata fill` in a repository with a hand-written `CLAUDE.md` erased that
+  file without a warning. When `CLAUDE.md` was a symbolic link to `AGENTS.md`,
+  it erased `AGENTS.md`. It now writes nothing, names the paths, and exits
+  with code 2
+  ([ADR 0060](./docs/adr/0060-generate-replaces-only-its-own-files.md)).
 - After `aikata sync --lang ja`, `aikata enable` no longer writes English
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
@@ -53,6 +70,14 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` and `aikata map` no longer read links shown in code as real
   links, and understand link titles, `<...>` destinations, percent-encoding,
   and links that start with `/`.
+- The `migrate-structure` skill no longer sends the agent to a
+  `docs/layout.md` that is not part of the installed skill. The skill has the
+  common cases itself and links to the full layout on GitHub.
+- A guide added with `aikata enable stack` stays managed. The next
+  `aikata sync` used to drop it from the manifest, so it got no more template
+  updates. If that happened to you, `sync` picks the guide up again. If you
+  edited it, `sync` reports one conflict
+  ([#210](https://github.com/shigindo-inc/aikata/issues/210)).
 
 ## [0.18.1] - 2026-12-21
 

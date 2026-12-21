@@ -16,15 +16,17 @@ import (
 //
 // Reads the project config (`.aikata/aikata.yaml`), looks up each
 // enabled AI tool's Provider, and writes the produced artifacts under
-// cwd. Existing files are overwritten — that is the explicit
-// contract; generated artifacts are disposable per ADR 0002.
+// cwd. Files aikata generated are overwritten, since they are disposable
+// (ADR 0002). Any other file at those paths stops the run (ADR 0060).
 func newGenerateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "generate",
 		Short: "Regenerate per-AI-tool configuration files from canonical sources",
 		Long: "Reads the aikata config (.aikata/aikata.yaml) in the current directory\n" +
-			"and emits per-AI-tool artifacts (CLAUDE.md, etc.) from the canonical AGENTS.md. Existing files are\n" +
-			"overwritten; generated artifacts are disposable (ADR 0002).",
+			"and emits per-AI-tool artifacts (CLAUDE.md, etc.) from the canonical AGENTS.md.\n" +
+			"Files that aikata generated are overwritten, including edits made to them.\n" +
+			"If a target is a file aikata did not generate, or a symbolic link,\n" +
+			"generate writes nothing and names it (ADR 0060).",
 		Args: cobra.NoArgs,
 		// Rebuild the doc map as a final, isolated step (ADR 0044 D5),
 		// decoupled from the per-tool provider work above: a provider
@@ -65,6 +67,9 @@ func newGenerateCmd() *cobra.Command {
 						Code: 2,
 						Err:  fmt.Errorf("%w (known: %s)", err, strings.Join(generate.KnownTools(), ", ")),
 					}
+				}
+				if errors.Is(err, generate.ErrNotOwned) {
+					return &ExitError{Code: 2, Err: err}
 				}
 				return err
 			}

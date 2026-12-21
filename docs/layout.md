@@ -91,7 +91,7 @@ minimalism.
 | `.aikata/manifest.yaml` | Rendered-file hashes for `sync` 3-way merge | [ADR 0014](./adr/0014-manifest-living-record.md) |
 | `.aikata/docmap.yaml` · `.aikata/docmap.md` | Doc map (derived; not manifest-tracked) | [ADR 0044](./adr/0044-doc-map-derived-artifact.md) |
 | `.aikata-proposed/` | Proposal tree from `init` in a non-empty dir (transient) | [ADR 0037](./adr/0037-tighten-adoption-mutation-boundaries.md) |
-| Generated AI-tool artifacts (`CLAUDE.md`, `.cursor/rules/`, …) | Disposable; overwritten by `generate` | [ADR 0002](./adr/0002-agents-md-as-canonical.md) |
+| Generated AI-tool artifacts (`CLAUDE.md`, `.cursor/rules/`, …) | Disposable; overwritten by `generate`, which refuses files it did not generate | [ADR 0002](./adr/0002-agents-md-as-canonical.md), [ADR 0060](./adr/0060-generate-replaces-only-its-own-files.md) |
 
 ## 4. aikata-repo-internal only (NOT scaffolded for users)
 
