@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/shigindo-inc/aikata/internal/config"
+	"github.com/shigindo-inc/aikata/internal/managed"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
 
@@ -190,6 +191,12 @@ func fileHash(root, path string) (string, error) {
 	}
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", path, err)
+	}
+	// The manifest hashes a managed block without its markers.
+	if managed.IsAppendPath(path) {
+		if block, ok := managed.BlockBody(body); ok {
+			body = block
+		}
 	}
 	return config.HashContent(body), nil
 }

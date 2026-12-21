@@ -372,7 +372,8 @@ the update operation. See
   exists (ADR 0025 D4).
 
 `.gitignore` is managed by the ADR 0018 managed-append writer
-(non-destructive by default); the removed `docs.generate_gitignore`
+(non-destructive by default: lines added inside the block move below it
+and are reported, ADR 0056); the removed `docs.generate_gitignore`
 flag (ADR 0025 D3) was inert, and a project that wants sync to leave any
 file alone lists it under `sync.own`.
 

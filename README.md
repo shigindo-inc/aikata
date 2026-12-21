@@ -488,6 +488,7 @@ aikata generate
   - [0053 — Git Workflow Mode](./docs/adr/0053-git-workflow-mode.md)
   - [0054 — Sync Ignores the Render Date](./docs/adr/0054-sync-ignores-render-date.md)
   - [0055 — Skills Are the Plugin's Entry Points](./docs/adr/0055-skills-are-the-plugin-entry-points.md)
+  - [0056 — Keep Lines Added Inside the Managed Block](./docs/adr/0056-keep-lines-added-inside-the-managed-block.md)
 
 ### AI-tool entry points
 

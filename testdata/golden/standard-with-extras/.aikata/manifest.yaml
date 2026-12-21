@@ -5,7 +5,7 @@ files:
     - path: .env.example
       sha256: 9570ad0cd111e1a6dfdf649faddfafa1f6f048f0f0d96271d4ff33fc5a345eb6
     - path: .gitignore
-      sha256: 93be380260ca44fa333de2406521b37fd03c3c1338a3f1fdbf5c54e93479b48b
+      sha256: 4accba7231ac889538bc4d233e12ee8914c0cc3c44605befb8f1c2c074b64117
     - path: AGENTS.md
       sha256: f99fbbb00bd741fa4b3b45a7ced8b06c9b06b32804a7316048ff824fdc755744
     - path: API.md

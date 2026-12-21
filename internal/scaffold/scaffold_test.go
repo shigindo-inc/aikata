@@ -782,6 +782,47 @@ func TestRun_WithoutMemory_NoMemoryFootprint(t *testing.T) {
 // the target already contains a `.gitignore`, the scaffold writes
 // the aikata-owned block in place via internal/managed.ApplyBlock,
 // preserving every user-owned line outside the markers.
+// TestRun_ForcedInit_KeepsLinesAddedInsideBlock covers ADR 0056. The
+// manifest is written before .gitignore, so the old hash must be read first:
+// the unedited case would otherwise keep the retired line.
+func TestRun_ForcedInit_KeepsLinesAddedInsideBlock(t *testing.T) {
+	for name, tc := range map[string]struct {
+		recorded string
+		want     bool
+	}{
+		"edited block":   {recorded: "retired.md\n", want: true},
+		"unedited block": {recorded: "retired.md\nkey-*.json\n", want: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tmp := t.TempDir()
+			path := filepath.Join(tmp, ".gitignore")
+			if err := os.WriteFile(path, managed.Frame([]byte("retired.md\nkey-*.json\n")), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			m := config.BuildManifest("standard", "en", map[string]string{".gitignore": tc.recorded}, nil)
+			if err := config.SaveManifest(tmp, m); err != nil {
+				t.Fatal(err)
+			}
+			opts := standardOpts(tmp)
+			opts.Force = true
+			var out bytes.Buffer
+			opts.Stdout = &out
+			if err := Run(opts); err != nil {
+				t.Fatal(err)
+			}
+			body, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			below := strings.HasSuffix(string(body), managed.BlockEnd+"\n\nretired.md\nkey-*.json\n")
+			reported := strings.Contains(out.String(), "key-*.json")
+			if below != tc.want || reported != tc.want {
+				t.Errorf("below the block = %v, reported = %v, want %v:\n%s", below, reported, tc.want, body)
+			}
+		})
+	}
+}
+
 func TestRun_ForcedInit_MergesExistingGitignore(t *testing.T) {
 	tmp := t.TempDir()
 	userBefore := []byte("# user content\nuser.local\n.cache/\n")
