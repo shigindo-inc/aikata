@@ -59,6 +59,11 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
+- A guide added with `aikata enable stack` stays managed. The next
+  `aikata sync` used to drop it from the manifest, so it got no more template
+  updates. If that happened to you, `sync` picks the guide up again. If you
+  edited it, `sync` reports one conflict
+  ([#210](https://github.com/shigindo-inc/aikata/issues/210)).
 
 ## [0.18.1] - 2026-12-21
 
