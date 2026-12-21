@@ -30,6 +30,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
   questions now go to the maintainer instead of this file.
 
+### Fixed
+
+- The `migrate-structure` skill no longer sends the agent to a
+  `docs/layout.md` that is not part of the installed skill. The skill has the
+  common cases itself and links to the full layout on GitHub.
+
 ## [0.18.1] - 2026-12-21
 
 **An update no longer drops your lines from `.gitignore`.** Patterns added
