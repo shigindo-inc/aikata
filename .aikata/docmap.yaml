@@ -78,6 +78,8 @@ docs:
         - docs/adr/0051-effective-context-check.md
         - docs/adr/0052-adr-inventory.md
         - docs/adr/0053-git-workflow-mode.md
+        - docs/adr/0054-sync-ignores-render-date.md
+        - docs/adr/0055-skills-are-the-plugin-entry-points.md
     - path: CONTRIBUTING.md
       title: Contributing to aikata
       summary: Thanks for considering a contribution. aikata is a small Go CLI plus a set of canonical markdown documents, so most contributions touch either the `internal/` Go packages or the document set under repo root and `docs/`.
@@ -181,6 +183,8 @@ docs:
         - docs/adr/0051-effective-context-check.md
         - docs/adr/0052-adr-inventory.md
         - docs/adr/0053-git-workflow-mode.md
+        - docs/adr/0054-sync-ignores-render-date.md
+        - docs/adr/0055-skills-are-the-plugin-entry-points.md
         - docs/decisions/open-questions.md
         - docs/japanese-users.ja.md
         - docs/layout.md
@@ -238,6 +242,7 @@ docs:
         - docs/adr/0051-effective-context-check.md
         - docs/adr/0052-adr-inventory.md
         - docs/adr/0053-git-workflow-mode.md
+        - docs/adr/0054-sync-ignores-render-date.md
         - docs/decisions/open-questions.md
     - path: docs/adoption.md
       title: Adopting aikata in an existing repository
@@ -630,6 +635,18 @@ docs:
     - path: docs/adr/0053-git-workflow-mode.md
       title: ADR 0053 — Git workflow mode
       summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0026 (workflow guides; this ADR adds a setting to its git guide), ADR 0003 (Do-No-Harm Policy), ADR 0014 (what the manifest records; its body stays immutable, and this ADR supersedes its edge case "`aikata add` overwriting a manifest entry"), ADR 0016 (`.aikata/aikata.yaml` schema v2), ADR 0025 (how sync treats edited files)'
+      status: draft
+      updated: "2026-12-21"
+      managed: true
+    - path: docs/adr/0054-sync-ignores-render-date.md
+      title: ADR 0054 — Sync ignores the render date
+      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0011 (`aikata sync` design) and ADR 0014 (manifest lifecycle), whose bodies stay immutable: this ADR supersedes the sentence in ADR 0011 D4, repeated for `aikata sync` in ADR 0014, that a conflicted run leaves the manifest stale; ADR 0025 (the manifest records the upstream rendering); ADR 0048 (accepting a resolution per file, whose check decision 6 widens)'
+      status: draft
+      updated: "2026-12-21"
+      managed: true
+    - path: docs/adr/0055-skills-are-the-plugin-entry-points.md
+      title: ADR 0055 — Skills are the plugin's entry points
+      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0043 (command wrappers; its body stays immutable, and this ADR supersedes D2 and D3), ADR 0046 (added the third wrapper), ADR 0047 D4 and ADR 0052 (skills without a command), ADR 0040 (one canonical file per skill)'
       status: draft
       updated: "2026-12-21"
       managed: true

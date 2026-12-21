@@ -28,6 +28,13 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   aikata does not enforce it. Projects that declare no mode see no change
   ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
 
+### Changed
+
+- `aikata doctor` accepts a `Deprecated` ADR without a replacement when its
+  status line gives the reason, for example
+  `Deprecated — the feature was removed`. A bare `Deprecated`, or one with
+  only a date, is still an error.
+
 ### Fixed
 
 - `aikata init` no longer prompts, and then fails with `unexpected EOF`,
@@ -36,12 +43,27 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are not counted.
 - The monorepo guide covers apps that are separate git repositories, where
   the root rules may not reach a session.
+- Claude Code plugin: `/aikata:manage-docs`, `/aikata:refresh-docs`, and
+  `/aikata:migrate-structure` load their skill again. A command of the same
+  name hid each skill, so the agent got a one-line pointer instead of the
+  instructions. The commands are gone and the names stay the same. If you
+  installed the plugin by copying it, delete the old `commands/` directory
+  ([ADR 0055](./docs/adr/0055-skills-are-the-plugin-entry-points.md)).
+- `aikata list adrs` no longer takes a date-named document linked from a
+  status line, such as `../research/2026-11-23-notes.md`, for ADR 2026.
 - Running `aikata enable` or `aikata fill` before `aikata sync` no longer
   hides a pending template change. Both used to record the new template as
   the baseline of a file they left untouched, so sync kept the old text as
   a user edit. A file with local edits and a pending template change now
   reports a conflict instead of dropping the change silently
   ([ADR 0053](./docs/adr/0053-git-workflow-mode.md)).
+- `aikata sync` no longer reports a conflict in an edited file, or rewrites
+  an unedited one, only because the template was rendered on a later day.
+  An unedited file keeps its `updated:` date until its template changes
+  ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
+- A conflict in one file no longer leaves the other files with a stale
+  baseline, which made files nobody had edited conflict on a later run
+  ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
 
 ## [0.17.0] - 2026-11-27
 

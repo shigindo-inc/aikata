@@ -193,17 +193,13 @@ npx skills add https://github.com/shigindo-inc/aikata/tree/main/dist/universal-s
 ```
 
 Each is a thin wrapper over the aikata CLI — no MCP server, sub-agent, or
-app integration. In Claude Code the skills carry simple capability names
-and are fronted by thin slash commands (ADR 0043): `/aikata:manage-docs`,
-`/aikata:refresh-docs`, and `/aikata:migrate-structure` appear in the `/`
-menu (the skills themselves are `user-invocable: false`, so they do not
-double-list); `track-context`, `model-feature`, and `adr-inventory` fire
-automatically (`model-feature` per ADR 0047 D4: skill-only, no command
-wrapper) and have no command. In Codex the six skills are model-invoked as
+app integration. In Claude Code, `/aikata:manage-docs`,
+`/aikata:refresh-docs`, and `/aikata:migrate-structure` start a skill
+directly; `track-context`, `model-feature`, and `adr-inventory` fire when
+their description matches and are not in the `/` menu (ADR 0055). In Codex the six skills are model-invoked as
 `$manage-docs` / `$track-context` / `$refresh-docs` / `$migrate-structure` /
 `$model-feature` / `$adr-inventory`.
-The standalone and universal installs are skill-only (no commands) and rely
-on model invocation.
+The standalone and universal installs ship the same skill files.
 To **update**: Claude Code `/plugin marketplace update aikata`; Codex
 `codex plugin marketplace upgrade aikata && codex plugin add aikata@aikata`;
 universal `npx skills update` (add `--global` for the `--agent universal`
@@ -490,6 +486,8 @@ aikata generate
   - [0051 — Effective Context Check](./docs/adr/0051-effective-context-check.md)
   - [0052 — ADR Inventory](./docs/adr/0052-adr-inventory.md)
   - [0053 — Git Workflow Mode](./docs/adr/0053-git-workflow-mode.md)
+  - [0054 — Sync Ignores the Render Date](./docs/adr/0054-sync-ignores-render-date.md)
+  - [0055 — Skills Are the Plugin's Entry Points](./docs/adr/0055-skills-are-the-plugin-entry-points.md)
 
 ### AI-tool entry points
 

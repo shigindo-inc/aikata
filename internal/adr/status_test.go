@@ -37,6 +37,10 @@ func TestParseStatus(t *testing.T) {
 			name: "partial supersession stays effective and keeps links", ok: true, class: ClassEffective, line: 1, links: []int{115, 103},
 			body: "> **状態**: active（一部失効。[ADR 0115](./0115-read-only.md) で失効。決定 4 は ADR 0103 が置き換えた）\n",
 		},
+		{
+			name: "links to documents that are not ADRs are ignored", ok: true, class: ClassEffective, line: 1, links: []int{12, 13},
+			body: "- **Status**: Accepted ([notes](../research/2026-11-23-launch.md), [ADR](../adr/0012-a.md), [old](/docs/adr/0013-b.md))\n",
+		},
 		{name: "first word is not a decision word", body: "> **状態**: 一部 active。\n", ok: true, class: ClassUnknown, line: 1},
 		{name: "rejected", body: "- **Status**: Rejected\n", ok: true, class: ClassRetired, line: 1},
 		{name: "frontmatter is not read", body: "---\nstatus: accepted\n---\n\n# T\n", ok: false},
@@ -55,6 +59,25 @@ func TestParseStatus(t *testing.T) {
 					st.Class, st.Line, st.Links, tc.class, tc.line, tc.links)
 			}
 		})
+	}
+}
+
+func TestStatus_HasReason(t *testing.T) {
+	for raw, want := range map[string]bool{
+		"Deprecated":                              false,
+		"**Deprecated**":                          false,
+		"Deprecated (2026-12-02)":                 false,
+		"Deprecated since 2026-12-02":             false,
+		"Deprecated on 2026/12/2.":                false,
+		"deprecated（2026年12月2日）":                  false,
+		"Deprecated — the feature was removed":    true,
+		"Deprecated since 2026-12-02: no users":   true,
+		"Deprecated: depends on a removed option": true,
+		"deprecated（2026年12月2日。対象の機能を撤去した）":       true,
+	} {
+		if got := (Status{Raw: raw}).HasReason(); got != want {
+			t.Errorf("HasReason(%q) = %v, want %v", raw, got, want)
+		}
 	}
 }
 
