@@ -45,9 +45,11 @@ implementation status is known.
 ## 2. Keep working state current
 
 If `docs/tasks/current.md` exists, treat it as the shared working-memory
-slot and update it. On resumption, check the next action against the
-branch, PR, or issue it names. Replace completed work with the next
-useful action and keep durable decisions in their owning documents:
+slot and keep it current. One person or agent owns the file: you, if you
+work alone. If someone else owns it, send them your update instead of
+editing it. On resumption, check the next action against the branch, PR, or
+issue it names. Replace completed work with the next useful action and keep
+durable decisions in their owning documents:
 
 - **At task start** — record what you are about to do and why.
 - **At meaningful progress** — decisions made, blockers hit, what is
@@ -91,9 +93,9 @@ Before claiming the work is complete, confirm:
 - **Verification results** — tests/lint/build run and reported honestly
   (failures stated, skips named). Run `aikata doctor` via `manage-docs`
   to confirm documentation consistency.
-- **Unresolved questions** — anything still open captured in
-  `docs/decisions/open-questions.md` (or surfaced to the user), not left
-  implicit.
+- **Unresolved questions** — ask the user about anything still open. Also
+  record it in `docs/decisions/open-questions.md` if the project has that
+  file.
 - **Handoff state** — `docs/tasks/current.md` reflects the final state so
   the next human or agent can resume without re-deriving context.
 

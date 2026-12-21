@@ -84,7 +84,8 @@ Skip this step when there was no genuine fork. Most features have none.
 - Run `aikata doctor` (via `manage-docs`) and report its document
   diagnostics separately from the content checks above.
 - Check `GLOSSARY.md` has no unused terms.
-- Note the in-flight feature in `docs/tasks/current.md` — **one line**.
+- Note the in-flight feature in `docs/tasks/current.md` — **one line**,
+  through the owner of the file if that is not you.
   Step-by-step progress is not tracked anywhere; that is working state,
   not knowledge.
 

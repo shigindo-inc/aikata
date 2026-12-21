@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -301,6 +302,49 @@ memory_type: feedback
 	}
 	if !found {
 		t.Errorf("expected memory_type mismatch error, got:\n%+v", issues)
+	}
+}
+
+// TestCurrentTask covers ADR 0057. The working state has its own limits;
+// an ordinary document of the same age and length stays quiet.
+func TestCurrentTask(t *testing.T) {
+	day := func(n int) string { return fixedNow().AddDate(0, 0, -n).Format("2006-01-02") }
+	doc := func(updated string, lines int) string {
+		head := "---\nproject: sample\nstatus: draft\nversion: 0.0.1\nupdated: " + updated + "\naudience: [human, agent]\n---\n"
+		return head + strings.Repeat("line\n", lines-strings.Count(head, "\n"))
+	}
+	for name, tc := range map[string]struct {
+		file, updated string
+		lines         int
+		want          []string
+	}{
+		"within both limits": {"docs/tasks/current.md", day(30), 200, nil},
+		"stale":              {"docs/tasks/current.md", day(31), 200, []string{"updated.stale"}},
+		"too long":           {"docs/tasks/current.md", day(30), 201, []string{"current-task.too-long"}},
+		"another document":   {"docs/troubleshooting.md", day(31), 201, nil},
+		"another task file":  {"docs/tasks/archive.md", day(31), 201, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tmp := t.TempDir()
+			writeMD(t, filepath.Join(tmp, filepath.FromSlash(tc.file)), doc(tc.updated, tc.lines))
+			opts := Options{TargetDir: tmp, Now: fixedNow()}
+			var got []string
+			for _, check := range []Check{checkUpdated, checkCurrentTask} {
+				issues, err := check(opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, iss := range issues {
+					if iss.Level != LevelWarning {
+						t.Errorf("level = %v, want warning", iss.Level)
+					}
+					got = append(got, iss.Code)
+				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("codes = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

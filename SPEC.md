@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -228,7 +228,9 @@ scaffolds with no durable schema change:
 - Every variable in `.env.example` is mentioned in `AGENTS.md` or
   `ARCHITECTURE.md` (when `.env.example` is present; it is opt-in via the
   `env` capability from v0.9.7).
-- Document `updated:` fields are not more than 365 days old (warning).
+- Document `updated:` fields are not more than 365 days old (warning). For
+  `docs/tasks/current.md` the limit is 30 days, and the file has at most 200
+  lines (warning, [ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
 - Every markdown file has the required frontmatter keys.
 
 **Scope**: The Markdown-walking checks (frontmatter / updated / glossary)

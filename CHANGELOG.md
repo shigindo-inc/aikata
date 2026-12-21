@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -17,6 +17,18 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
+
+### Added
+
+- `aikata doctor` warns when `docs/tasks/current.md` was last updated more
+  than 30 days ago, or has more than 200 lines
+  ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+
+### Changed
+
+- The `AGENTS.md` templates and the `track-context` skill name one owner for
+  `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
+  questions now go to the maintainer instead of this file.
 
 ## [0.18.1] - 2026-12-21
 
