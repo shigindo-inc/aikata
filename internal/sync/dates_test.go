@@ -183,9 +183,62 @@ func TestRun_ConflictWithoutEntry_StaysUnrecorded(t *testing.T) {
 	}
 }
 
-// TestRestoreUnchangedTemplates_SearchesBackToFirstManifest covers the
+// TestRun_StaleEntryOfUneditedFile: up to v0.17.0, a run with a conflict
+// updated the other files but not their entries.
+func TestRun_StaleEntryOfUneditedFile(t *testing.T) {
+	const path = "ARCHITECTURE.md"
+	for name, staleBody := range map[string]string{
+		"only the date moved":  "",
+		"the template changed": "updated: 2026-10-01\nold template\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			seedOn(t, root, scaffoldDay)
+			if staleBody == "" {
+				other := t.TempDir()
+				seedOn(t, other, scaffoldDay.AddDate(0, 0, -20))
+				staleBody = readFile(t, other, path)
+			}
+			onDisk := readFile(t, root, path)
+			recordOldTemplate(t, root, path, staleBody)
+			writeFile(t, root, path, onDisk)
+
+			res := syncOn(t, root, laterDay)
+			if got := statusOf(res, path); got != StatusBothMatch {
+				t.Errorf("status = %q, want %q", got, StatusBothMatch)
+			}
+			if readFile(t, root, path) != onDisk {
+				t.Error("sync rewrote the file")
+			}
+			if manifestHash(t, root, path) != config.HashContent([]byte(onDisk)) {
+				t.Error("the entry still differs from the unedited file")
+			}
+			if got := statusOf(syncOn(t, root, laterDay.AddDate(0, 0, 1)), path); got != StatusUnchanged {
+				t.Errorf("next run: status = %q, want %q", got, StatusUnchanged)
+			}
+		})
+	}
+}
+
+// TestRun_LaterDay_AcrossClockChange: clocks went back in New York on
+// 2026-11-01. At 19:30 local time, stepping back one local day from
+// Nov 1 (Nov 2 in UTC) lands on Oct 31 in UTC.
+func TestRun_LaterDay_AcrossClockChange(t *testing.T) {
+	newYork, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	seedOn(t, root, time.Date(2026, time.November, 1, 12, 0, 0, 0, time.UTC))
+	res := syncOn(t, root, time.Date(2026, time.December, 8, 19, 30, 0, 0, newYork))
+	if res.Applied != 0 || res.Conflicts != 0 {
+		t.Errorf("sync = %+v, want no change", res)
+	}
+}
+
+// TestRun_LaterDay_FirstManifestDay covers the
 // oldest entry a manifest can hold.
-func TestRestoreUnchangedTemplates_SearchesBackToFirstManifest(t *testing.T) {
+func TestRun_LaterDay_FirstManifestDay(t *testing.T) {
 	root := t.TempDir()
 	seedOn(t, root, firstManifestDay)
 	if res := syncOn(t, root, laterDay); res.Applied != 0 || res.Conflicts != 0 {

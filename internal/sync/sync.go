@@ -330,7 +330,17 @@ func Run(opts Options) (RunResult, error) {
 		ancestorHash[f.Path] = f.SHA256
 	}
 
-	if err := restoreUnchangedTemplates(upstream, ancestorHash, plan, today); err != nil {
+	var rendered []string
+	for path := range upstream {
+		if !isOwned(path) {
+			rendered = append(rendered, path)
+		}
+	}
+	onDisk, err := hashFiles(opts.Root, rendered)
+	if err != nil {
+		return RunResult{}, fmt.Errorf("sync: %w", err)
+	}
+	if err := restoreEarlierRenderings(upstream, ancestorHash, onDisk, plan, today); err != nil {
 		return RunResult{}, fmt.Errorf("sync: %w", err)
 	}
 

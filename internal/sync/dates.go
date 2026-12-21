@@ -1,8 +1,12 @@
 package sync
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/shigindo-inc/aikata/internal/config"
@@ -19,35 +23,74 @@ func renderOn(plan scaffold.Options, day time.Time) (map[string]string, error) {
 	return scaffold.Render(plan)
 }
 
-// restoreUnchangedTemplates replaces each rendering in upstream whose
-// template has not changed since its manifest entry was recorded with the
-// recorded rendering, so that a later date alone is not taken for a
-// template change.
+// restoreEarlierRenderings replaces a rendering in upstream with the one
+// from an earlier day when only the date tells them apart, so that a later
+// date alone is not taken for a template change or for an edit.
 //
-// The manifest stores a hash without a date. The date is recovered by
-// rendering earlier days until the hash matches, which identifies the
-// recorded bytes exactly. An entry that no day matches belongs to a
-// template that did change, and keeps today's rendering.
-func restoreUnchangedTemplates(upstream, ancestorHash map[string]string, plan scaffold.Options, today time.Time) error {
-	pending := make(map[string]string)
+// Neither the manifest nor the file on disk says on which day it was
+// rendered. The day is recovered by rendering earlier days until the hash
+// matches, which identifies the bytes exactly. Two hashes are looked for:
+//
+//   - the file on disk. A match means nobody edited it, even when its entry
+//     is older: up to v0.17.0, a run with a conflict updated the other files
+//     and left their entries behind. This match wins.
+//   - the manifest entry. A match means the template has not changed.
+//
+// A template that did change matches neither and keeps today's rendering.
+func restoreEarlierRenderings(upstream, recorded, onDisk map[string]string, plan scaffold.Options, today time.Time) error {
+	type wanted struct{ recorded, onDisk string }
+	pending := make(map[string]wanted)
 	for path, body := range upstream {
-		if hash, ok := ancestorHash[path]; ok && hash != config.HashContent([]byte(body)) {
-			pending[path] = hash
+		w := wanted{recorded[path], onDisk[path]}
+		hash := config.HashContent([]byte(body))
+		if hash == w.onDisk {
+			continue
+		}
+		if hash == w.recorded || w.recorded == w.onDisk {
+			w.recorded = ""
+		}
+		if w != (wanted{}) {
+			pending[path] = w
 		}
 	}
 	// Today's rendering already printed any fallback notice.
 	plan.Stdout = io.Discard
-	for day := today.AddDate(0, 0, -1); len(pending) > 0 && !day.Before(firstManifestDay); day = day.AddDate(0, 0, -1) {
+	// Templates print the UTC date, so the days are stepped in UTC too: in a
+	// local zone, a clock change can step over one.
+	for day := today.UTC().AddDate(0, 0, -1); len(pending) > 0 && !day.Before(firstManifestDay); day = day.AddDate(0, 0, -1) {
 		past, err := renderOn(plan, day)
 		if err != nil {
 			return fmt.Errorf("render templates as of %s: %w", day.Format(time.DateOnly), err)
 		}
-		for path, hash := range pending {
-			if config.HashContent([]byte(past[path])) == hash {
-				upstream[path] = past[path]
+		for path, w := range pending {
+			hash := config.HashContent([]byte(past[path]))
+			if hash != w.onDisk && hash != w.recorded {
+				continue
+			}
+			upstream[path] = past[path]
+			w.recorded = ""
+			if hash == w.onDisk || w.onDisk == "" {
 				delete(pending, path)
+			} else {
+				pending[path] = w
 			}
 		}
 	}
 	return nil
+}
+
+// hashFiles returns the hash of each of paths that exists under root.
+func hashFiles(root string, paths []string) (map[string]string, error) {
+	hashes := make(map[string]string, len(paths))
+	for _, path := range paths {
+		body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", path, err)
+		}
+		hashes[path] = config.HashContent(body)
+	}
+	return hashes, nil
 }
