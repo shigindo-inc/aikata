@@ -268,3 +268,36 @@ func TestFill_KeepsLinesAddedInsideBlock(t *testing.T) {
 		t.Error("the manifest does not record the refreshed block")
 	}
 }
+
+// The language comes from aikata.yaml, as in enable (ADR 0058). The manifest
+// fills in only when that file is gone.
+func TestFill_Lang(t *testing.T) {
+	for name, tc := range map[string]struct {
+		dropConfig bool
+		want       string
+	}{
+		"config wins":       {false, "ja"},
+		"manifest restores": {true, "en"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			run(t, root)
+			cfg, err := config.Load(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.Project.Lang = "ja"
+			if err := config.Save(root, cfg); err != nil {
+				t.Fatal(err)
+			}
+			if tc.dropConfig {
+				if err := os.Remove(config.PrimaryPath(root)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if res := run(t, root); res.Lang != tc.want {
+				t.Errorf("lang = %q, want %q", res.Lang, tc.want)
+			}
+		})
+	}
+}
