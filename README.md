@@ -490,6 +490,7 @@ aikata generate
   - [0051 — Effective Context Check](./docs/adr/0051-effective-context-check.md)
   - [0052 — ADR Inventory](./docs/adr/0052-adr-inventory.md)
   - [0053 — Git Workflow Mode](./docs/adr/0053-git-workflow-mode.md)
+  - [0054 — Sync Ignores the Render Date](./docs/adr/0054-sync-ignores-render-date.md)
 
 ### AI-tool entry points
 

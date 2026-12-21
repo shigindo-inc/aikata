@@ -354,6 +354,9 @@ the update operation. See
   (`user-only-edit`) keeps its divergence on every run; the manifest
   ancestor is regenerated from the upstream rendering, never from the
   post-merge on-disk bytes (ADR 0025 D1).
+- Treat a template whose rendering differs only by the date as unchanged,
+  and record every file that did not conflict even when others did
+  ([ADR 0054](./docs/adr/0054-sync-ignores-render-date.md)).
 - Leave existing conflict markers untouched on retry. After all markers
   are removed from a manually resolved file, `--accept-conflict <path>`
   records the current upstream hash for that path alone. Apply the same
