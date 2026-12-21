@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"syscall"
@@ -16,6 +17,7 @@ const (
 	CodeContextOutsideRepo        = "context.outside-repo"
 	CodeContextDuplicateParagraph = "context.duplicate-paragraph"
 	CodeContextCodexOverLimit     = "context.codex-over-limit"
+	CodeContextAgentsNotLoaded    = "context.agents-not-loaded"
 )
 
 // ErrUnknownContextTool is returned when InspectContext is asked about
@@ -44,6 +46,9 @@ type ToolContext struct {
 	Files []ContextFile
 	// Notes state what the list leaves out or assumes.
 	Notes []string
+	// unread are fallback files the tool skipped although no loaded file
+	// has the same text, as absolute paths.
+	unread []string
 }
 
 // ContextReport is the result of InspectContext.
@@ -60,6 +65,13 @@ type ContextReport struct {
 	// checks work on the same data the rows describe.
 	contents map[string][]byte
 }
+
+// claudeRulesDir is the directory of Claude Code's rule files.
+const claudeRulesDir = ".claude/rules"
+
+var htmlCommentRE = regexp.MustCompile(`(?s)<!--.*?-->`)
+
+func isBlank(text string) bool { return strings.TrimSpace(text) == "" }
 
 // dirWalk selects which directories a tool searches for instruction
 // files. The zero value searches none.
@@ -85,13 +97,18 @@ type contextRules struct {
 	// repository root when that root is a linked worktree (its `.git` is
 	// a file).
 	stopAtLinkedWorktree bool
-	// names are looked up in each visited directory, in load order.
+	// names are looked up in each visited directory, in load order. They
+	// are slash-separated; claudeRulesDir stands for the rule files in it.
 	names []string
+	// fallback replaces names when the visited directories hold none of
+	// the files it waits for; nil means names always apply.
+	fallback *fallbackNames
 	// firstPerDir keeps at most one file per directory: the first
 	// name found (after skipEmpty).
 	firstPerDir bool
-	// skipEmpty ignores files that hold only whitespace.
-	skipEmpty bool
+	// isEmpty reports text the tool treats like a missing file; nil means
+	// every file counts.
+	isEmpty func(text string) bool
 	// importHops is how many `@path` import hops are followed from a
 	// file found by name; 0 disables import parsing.
 	importHops int
@@ -104,6 +121,13 @@ type contextRules struct {
 	notes          []string
 }
 
+// fallbackNames are the files a tool reads only when others are missing.
+type fallbackNames struct {
+	unless []string
+	names  []string
+	note   string
+}
+
 // inputCap is a tool's limit on combined instruction bytes.
 type inputCap struct {
 	bytes int
@@ -114,10 +138,8 @@ type inputCap struct {
 }
 
 // claudeCodeRules: https://code.claude.com/docs/en/memory (read
-// 2026-11-27). The walk and the import were also measured on
-// 2026-11-27 with `/memory` in a child repository nested inside a
-// parent directory: the parent's CLAUDE.md and its @-imported AGENTS.md
-// loaded, then the child's CLAUDE.md and @AGENTS.md.
+// 2026-12-22). Rows marked "measured" were checked on 2026-11-27 with
+// `/memory`, or on 2026-12-22 with Claude Code 2.1.353 (ADR 0059).
 var claudeCodeRules = contextRules{
 	// "Claude Code loads CLAUDE.md and CLAUDE.local.md from your current
 	// working directory and every directory above it." / "content is
@@ -131,9 +153,19 @@ var claudeCodeRules = contextRules{
 	// directories above the main checkout is an inference, as is the same
 	// stop for other `.git` files such as submodules.
 	stopAtLinkedWorktree: true,
-	// "Within each directory, CLAUDE.local.md is appended after
-	// CLAUDE.md."
-	names: []string{"CLAUDE.md", "CLAUDE.local.md"},
+	// Measured: this order in each directory.
+	names: []string{"CLAUDE.md", ".claude/CLAUDE.md", claudeRulesDir, "CLAUDE.local.md"},
+	// "By default, Claude reads AGENTS.md only when you have no CLAUDE.md
+	// in your working directory or above it." Measured: rules load before
+	// AGENTS.md, except in a linked worktree, where they load after it.
+	fallback: &fallbackNames{
+		unless: []string{"CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"},
+		names:  []string{claudeRulesDir, "AGENTS.md", ".claude/AGENTS.md"},
+		note:   "Claude Code reads AGENTS.md directly here because no CLAUDE.md applies; that needs v2.1.277 or later and the default Project instructions setting",
+	},
+	// Measured: a CLAUDE.md that holds only whitespace or HTML comments
+	// does not stop the AGENTS.md fallback.
+	isEmpty: func(text string) bool { return isBlank(htmlCommentRE.ReplaceAllString(text, "")) },
 	// "Relative paths resolve relative to the file containing the
 	// import ... with a maximum depth of four hops."
 	importHops: 4,
@@ -141,9 +173,6 @@ var claudeCodeRules = contextRules{
 	// or glob pattern ... matched against absolute file paths."
 	excludeSetting: "claudeMdExcludes",
 	notes: []string{
-		// The same page also loads these; they are not measured yet,
-		// so the list leaves them out and says so (ADR 0051 確度).
-		"not listed: .claude/CLAUDE.md, .claude/rules/*.md, and the AGENTS.md Claude Code reads when no CLAUDE.md exists",
 		"not counted: user-level files that load in every session (~/.claude/CLAUDE.md and its imports, ~/.claude/rules, and the auto memory index)",
 	},
 }
@@ -164,7 +193,7 @@ var codexRules = contextRules{
 	firstPerDir: true,
 	// "Codex skips empty files". Treating whitespace-only as empty is
 	// an inference.
-	skipEmpty: true,
+	isEmpty: isBlank,
 	// "stops adding files once the combined size reaches the limit
 	// defined by project_doc_max_bytes (32 KiB by default)."
 	inputCap: &inputCap{bytes: 32 * 1024, setting: "project_doc_max_bytes", code: CodeContextCodexOverLimit},
@@ -328,23 +357,27 @@ type contextLoader struct {
 func (r contextRules) load(tool, dir string, repo repository, top string, contents map[string][]byte) (ToolContext, error) {
 	l := &contextLoader{rules: r, dir: dir, repoRoot: repo.root, seen: map[string]bool{}, contents: contents}
 	l.out = ToolContext{Tool: tool, Files: []ContextFile{}, Notes: append([]string{}, r.notes...)}
-	for _, d := range r.dirs(dir, repo, top) {
-		for _, name := range r.names {
-			path := filepath.Join(d, name)
-			data, ok, err := readInstructionFile(path)
-			if err != nil {
-				return ToolContext{}, err
-			}
-			if !ok || (r.skipEmpty && strings.TrimSpace(string(data)) == "") {
-				continue
-			}
-			if err := l.add(path, data, "", 0); err != nil {
-				return ToolContext{}, err
-			}
-			if r.firstPerDir {
-				break
-			}
+	dirs := r.dirs(dir, repo, top)
+	names := r.names
+	useFallback, err := r.useFallback(dirs)
+	if err != nil {
+		return ToolContext{}, err
+	}
+	if useFallback {
+		names = r.fallback.names
+	}
+	for _, d := range dirs {
+		if err := l.addDir(d, names); err != nil {
+			return ToolContext{}, err
 		}
+	}
+	if r.fallback != nil && !useFallback {
+		if err := l.findUnread(dirs); err != nil {
+			return ToolContext{}, err
+		}
+	}
+	if useFallback && len(l.out.Files) > 0 {
+		l.out.Notes = append(l.out.Notes, r.fallback.note)
 	}
 	if l.external > 0 {
 		// code.claude.com/docs/en/memory: "An import in a project-level
@@ -352,10 +385,119 @@ func (r contextRules) load(tool, dir string, repo repository, top string, conten
 		// working directory ... If you decline, the imports stay
 		// disabled." The list assumes they were approved.
 		l.out.Notes = append(l.out.Notes, fmt.Sprintf(
-			"%d import(s) resolve outside this directory; %s loads them only after you approve external imports for the project",
+			"%d import(s) or linked rule(s) resolve outside this directory; %s loads them only after you approve external imports for the project",
 			l.external, tool))
 	}
 	return l.out, nil
+}
+
+// read returns the text of an instruction file; ok is false when the tool
+// would not load the file.
+func (r contextRules) read(path string) (data []byte, ok bool, err error) {
+	data, ok, err = readInstructionFile(path)
+	if err != nil || !ok || (r.isEmpty != nil && r.isEmpty(string(data))) {
+		return nil, false, err
+	}
+	return data, true, nil
+}
+
+// useFallback reports whether no file that r.fallback waits for exists in
+// dirs.
+func (r contextRules) useFallback(dirs []string) (bool, error) {
+	if r.fallback == nil {
+		return false, nil
+	}
+	for _, d := range dirs {
+		for _, name := range r.fallback.unless {
+			if _, ok, err := r.read(filepath.Join(d, filepath.FromSlash(name))); ok || err != nil {
+				return false, err
+			}
+		}
+	}
+	return true, nil
+}
+
+// addDir appends the files named names that the tool loads from d.
+func (l *contextLoader) addDir(d string, names []string) error {
+	for _, name := range names {
+		path := filepath.Join(d, filepath.FromSlash(name))
+		if name == claudeRulesDir {
+			if err := l.addRules(path); err != nil {
+				return err
+			}
+			continue
+		}
+		data, ok, err := l.rules.read(path)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			continue
+		}
+		if err := l.add(path, data, "", 0); err != nil {
+			return err
+		}
+		if l.rules.firstPerDir {
+			break
+		}
+	}
+	return nil
+}
+
+// addRules appends the rule files under rulesDir that load at session start.
+func (l *contextLoader) addRules(rulesDir string) error {
+	files, err := claudeRuleFiles(rulesDir)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		data, ok, err := l.rules.read(f.path)
+		if err != nil {
+			return err
+		}
+		if !ok || isPathScoped(data) {
+			continue
+		}
+		if f.linked && !l.seen[f.path] && !isWithin(l.dir, f.path) {
+			l.external++
+		}
+		if err := l.add(f.path, data, "", 0); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// findUnread records the repository's fallback files whose text no loaded
+// file carries. Comparing text covers imports, symlinks, and copies.
+func (l *contextLoader) findUnread(dirs []string) error {
+	root := l.repoRoot
+	if root == "" {
+		root = l.dir
+	}
+	loaded := map[string]bool{}
+	for _, f := range l.out.Files {
+		loaded[string(l.contents[f.Path])] = true
+	}
+	for _, d := range dirs {
+		if !isWithin(root, d) {
+			continue
+		}
+		for _, name := range l.rules.fallback.names {
+			if name == claudeRulesDir {
+				continue
+			}
+			path := filepath.Join(d, filepath.FromSlash(name))
+			data, ok, err := l.rules.read(path)
+			if err != nil {
+				return err
+			}
+			if ok && !loaded[string(data)] {
+				l.out.unread = append(l.out.unread, path)
+			}
+		}
+	}
+	return nil
 }
 
 // add appends path (already read as data) and, within the hop limit,
@@ -453,6 +595,7 @@ func contextIssues(report ContextReport) []Issue {
 	for _, tc := range report.Tools {
 		rules := contextToolRules[tc.Tool]
 		issues = append(issues, outsideRepoIssues(report.Dir, tc, rules)...)
+		issues = append(issues, unreadIssues(report.Dir, tc)...)
 		if iss, ok := overLimitIssue(report.Dir, tc, rules, report.contents); ok {
 			issues = append(issues, iss)
 		}
@@ -497,6 +640,25 @@ func outsideRepoIssues(dir string, tc ToolContext, rules contextRules) []Issue {
 			File:    displayPath(dir, f.Path),
 			Message: msg,
 			Code:    CodeContextOutsideRepo,
+		})
+	}
+	return issues
+}
+
+// unreadIssues reports each AGENTS.md the tool ignores because another
+// instruction file takes its place without importing it.
+func unreadIssues(dir string, tc ToolContext) []Issue {
+	var issues []Issue
+	for _, path := range tc.unread {
+		issues = append(issues, Issue{
+			Level: LevelWarning,
+			File:  displayPath(dir, path),
+			Code:  CodeContextAgentsNotLoaded,
+			Message: fmt.Sprintf(
+				"%s does not load this file: it reads AGENTS.md directly only when no CLAUDE.md, .claude/CLAUDE.md,"+
+					" or CLAUDE.local.md applies, and no loaded file imports this one. Import it from a CLAUDE.md,"+
+					" for example with `aikata generate`, or set Project instructions to claude-md-and-agents-md in /config",
+				tc.Tool),
 		})
 	}
 	return issues
