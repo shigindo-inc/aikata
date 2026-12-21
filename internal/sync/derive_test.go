@@ -1,8 +1,6 @@
 package sync
 
 import (
-	"bytes"
-	"os"
 	"reflect"
 	"testing"
 
@@ -52,7 +50,7 @@ func TestDerivePlan_Rebaseline_HonoursAikataYaml(t *testing.T) {
 			"tdd":      true,
 		},
 	}
-	plan := derivePlan(config.Manifest{}, cfg, false, overrides{})
+	plan := derivePlan(config.Manifest{}, cfg, ScopeChange{})
 
 	if plan.Preset != "standard" {
 		t.Errorf("preset = %q, want \"standard\" (rebaseline default)", plan.Preset)
@@ -89,20 +87,20 @@ func TestDerivePlan_Manifest_AikataYamlORs(t *testing.T) {
 	}
 	// aikata.yaml intends monorepo + tdd, plus a flutter stack.
 	cfg := config.AikataYaml{
-		Project: config.Project{Lang: "ja"}, // ignored when manifest present
+		Project: config.Project{Lang: "ja"}, // the manifest only records the last sync
 		Stacks:  []string{"flutter"},
 		Features: map[string]bool{
 			"monorepo": true,
 			"tdd":      true,
 		},
 	}
-	plan := derivePlan(m, cfg, true, overrides{})
+	plan := derivePlan(m, cfg, ScopeChange{})
 
 	if plan.Preset != "standard" {
 		t.Errorf("preset = %q, want manifest's \"standard\"", plan.Preset)
 	}
-	if plan.Lang != "en" {
-		t.Errorf("lang = %q, want manifest's \"en\" (cfg.Project.Lang shouldn't win when manifest present)", plan.Lang)
+	if plan.Lang != "ja" {
+		t.Errorf("lang = %q, want \"ja\" from aikata.yaml", plan.Lang)
 	}
 	if !plan.WithUI {
 		t.Errorf("WithUI should be inferred from manifest UI.md entry: %+v", plan)
@@ -144,7 +142,7 @@ func TestDerivePlan_SchemaV2_ComponentsOR(t *testing.T) {
 			Monorepo: true,
 		},
 	}
-	plan := derivePlan(m, cfg, true, overrides{})
+	plan := derivePlan(m, cfg, ScopeChange{})
 
 	if !plan.WithMemory {
 		t.Errorf("Components.Memory not honoured: %+v", plan)
@@ -175,122 +173,9 @@ func TestDerivePlan_SchemaV2_LegacyFeaturesStillRead(t *testing.T) {
 			"monorepo": true,
 		},
 	}
-	plan := derivePlan(config.Manifest{}, cfg, false, overrides{})
+	plan := derivePlan(config.Manifest{}, cfg, ScopeChange{})
 	if !plan.WithTDD || !plan.WithMonorepo {
 		t.Errorf("legacy features.{tdd,monorepo} must still set flags pre-migration: %+v", plan)
-	}
-}
-
-// TestDerivePlan_Overrides_TakePrecedence verifies the ADR 0013
-// hierarchy: CLI override > manifest > aikata.yaml > defaults. Each
-// field is asserted independently so a regression in one path doesn't
-// hide regressions in the others.
-func TestDerivePlan_Overrides_TakePrecedence(t *testing.T) {
-	m := config.Manifest{
-		Version: 1,
-		Preset:  "standard",
-		Lang:    "en",
-		Files: []config.ManifestFile{
-			{Path: "docs/monorepo.md"}, // would otherwise infer WithMonorepo=true
-		},
-	}
-	cfg := config.AikataYaml{
-		Project: config.Project{Lang: "ja"},
-		Stacks:  []string{"flutter"},
-	}
-
-	wantPreset := "flutter"
-	wantLang := "ja"
-	wantStacks := []string{"typescript"}
-	wantMono := false
-
-	plan := derivePlan(m, cfg, true, overrides{
-		Preset:       &wantPreset,
-		Lang:         &wantLang,
-		Stacks:       &wantStacks,
-		WithMonorepo: &wantMono,
-	})
-
-	if plan.Preset != wantPreset {
-		t.Errorf("preset = %q, want %q (CLI override)", plan.Preset, wantPreset)
-	}
-	if plan.Lang != wantLang {
-		t.Errorf("lang = %q, want %q (CLI override)", plan.Lang, wantLang)
-	}
-	if !reflect.DeepEqual(plan.Stacks, wantStacks) {
-		t.Errorf("stacks = %v, want %v (CLI override replaces cfg.Stacks)", plan.Stacks, wantStacks)
-	}
-	if plan.WithMonorepo != wantMono {
-		t.Errorf("WithMonorepo = %v, want %v (CLI override must beat inferFlags + cfg.Features)", plan.WithMonorepo, wantMono)
-	}
-}
-
-// TestRun_OverridePreset_ChangesScope is the end-to-end version: a
-// `aikata sync --preset minimal` against a manifest that records the
-// `standard` preset narrows the merged file set to minimal's
-// templates. Verifies the override path lands all the way through
-// scaffold.Render.
-func TestRun_OverridePreset_ChangesScope(t *testing.T) {
-	root := t.TempDir()
-	seedStandardProject(t, root)
-
-	minimal := "minimal"
-	result, err := Run(Options{
-		Root:           root,
-		Stdout:         &bytes.Buffer{},
-		Stderr:         &bytes.Buffer{},
-		OverridePreset: &minimal,
-	})
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	// minimal preset only renders AGENTS.md / README.md / SPEC.md.
-	// Any standard-only file the manifest tracks (e.g. GLOSSARY.md)
-	// should show up as upstream-removed in the result.
-	var sawGlossaryRemoved bool
-	for _, f := range result.Files {
-		if f.Path == "GLOSSARY.md" && f.Status == StatusUpstreamRemoved {
-			sawGlossaryRemoved = true
-		}
-	}
-	if !sawGlossaryRemoved {
-		t.Errorf("expected GLOSSARY.md status=upstream-removed under --preset minimal override; result.Files=%v", filePaths(result))
-	}
-}
-
-// TestRun_OverridesAreTransient confirms that CLI overrides are not
-// written back to the manifest or aikata.yaml. A subsequent sync
-// without overrides should observe the original (un-overridden)
-// scope.
-func TestRun_OverridesAreTransient(t *testing.T) {
-	root := t.TempDir()
-	seedStandardProject(t, root)
-
-	// Snapshot the original manifest hash so we can confirm it isn't
-	// rewritten by the override-run (the override should only change
-	// scaffold.Render's behaviour, not the persisted state).
-	manifestPath := config.ManifestPath(root)
-	before, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatalf("read manifest before: %v", err)
-	}
-
-	minimal := "minimal"
-	if _, err := Run(Options{
-		Root:           root,
-		DryRun:         true, // keep the run side-effect-free
-		Stdout:         &bytes.Buffer{},
-		Stderr:         &bytes.Buffer{},
-		OverridePreset: &minimal,
-	}); err != nil {
-		t.Fatalf("Run --dry-run with override: %v", err)
-	}
-	after, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatalf("read manifest after: %v", err)
-	}
-	if !bytes.Equal(before, after) {
-		t.Errorf("manifest changed across an override + dry-run; overrides must be transient\n--- before ---\n%s\n--- after ---\n%s", before, after)
 	}
 }
 
