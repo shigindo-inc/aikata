@@ -47,9 +47,6 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
-
-### Fixed
-
 - `aikata doctor` no longer warns about a missing status line in a new Japanese
   ADR. `aikata new adr` now writes `**Status**: Proposed` there too, and
   `doctor` and `aikata list adrs` also read `**ステータス**` lines and values
