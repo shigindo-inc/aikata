@@ -69,10 +69,8 @@ func Inventory(root string) ([]Record, error) {
 				hit[i] = struct{}{}
 			}
 		}
-		base := filepath.ToSlash(filepath.Dir(rel))
 		for _, l := range docmeta.ExtractLinks(body) {
-			target := filepath.ToSlash(filepath.Clean(filepath.Join(base, filepath.FromSlash(l.Target))))
-			if i, ok := byPath[target]; ok {
+			if i, ok := byPath[l.Resolve(rel)]; ok {
 				hit[i] = struct{}{}
 			}
 		}

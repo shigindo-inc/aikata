@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -238,6 +239,56 @@ func TestCheckLinks_BrokenLinkIsError(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("expected broken-link error, got:\n%+v", issues)
+	}
+}
+
+// brokenLinkIssues returns "file:line level" for each broken-link issue.
+func brokenLinkIssues(t *testing.T, opts Options) []string {
+	t.Helper()
+	issues, err := checkLinks(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, iss := range issues {
+		got = append(got, fmt.Sprintf("%s:%d %s", iss.File, iss.Line, iss.Level))
+	}
+	return got
+}
+
+func TestCheckLinks_ManagedDocuments(t *testing.T) {
+	tmp := t.TempDir()
+	scaffoldHealthyProject(t, tmp)
+	for rel, body := range map[string]string{
+		"docs/adr/0002-bar.md": "[up](../../SPEC.md) [root](/SPEC.md)\n[gone](./0009-gone.md)\n",
+		"docs/notes/own.md":    "[gone](gone.md)\n",
+		"SPEC.md":              "[below a file](AGENTS.md/x)\n",
+	} {
+		path := filepath.Join(tmp, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	managed := Options{TargetDir: tmp, Includes: ManagedIncludeGlobs(tmp)}
+	want := []string{"SPEC.md:1 warning", "docs/adr/0002-bar.md:2 warning"}
+	if got := brokenLinkIssues(t, managed); !slices.Equal(got, want) {
+		t.Errorf("managed documents = %q, want %q", got, want)
+	}
+
+	all := Options{TargetDir: tmp}
+	want = append(want, "docs/notes/own.md:1 warning")
+	if got := brokenLinkIssues(t, all); !slices.Equal(got, want) {
+		t.Errorf("all documents = %q, want %q", got, want)
+	}
+
+	managed.Excludes = []string{"docs/adr/**"}
+	want = []string{"SPEC.md:1 warning"}
+	if got := brokenLinkIssues(t, managed); !slices.Equal(got, want) {
+		t.Errorf("with docs/adr excluded = %q, want %q", got, want)
 	}
 }
 

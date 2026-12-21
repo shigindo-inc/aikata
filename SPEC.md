@@ -213,7 +213,9 @@ scaffolds with no durable schema change:
 
 **Must check**:
 
-- Every file `AGENTS.md` links to exists.
+- Every file that a document links to exists: an error in the root
+  `AGENTS.md`, a warning elsewhere. Links in code are examples and are not
+  checked.
 - Every ADR declares its decision on a body `**Status**` / `**状態**`
   line. A `Deprecated` ADR references its replacement or, when nothing
   replaced it, gives the reason on that line.
@@ -233,7 +235,7 @@ scaffolds with no durable schema change:
   lines (warning, [ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
 - Every markdown file has the required frontmatter keys.
 
-**Scope**: The Markdown-walking checks (frontmatter / updated / glossary)
+**Scope**: The Markdown-walking checks (frontmatter / links / updated / glossary)
 validate **only the document surface aikata manages** by default — the
 canonical top-level documents, the known `docs/` subtrees (`adr`,
 `memory`, `stacks`, `tasks`, `workflows`, `design`), and any

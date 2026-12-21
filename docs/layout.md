@@ -47,7 +47,8 @@ Top-level minimalism caps the project root at **8 non-hidden files** after
 | `CONTRIBUTING.md` / `SECURITY.md` | Contributor / security policy | `--oss` (v1.0) | — | prose (not frontmatter-validated) |
 
 "✅ canonical" = present in `canonicalDocNames`; checked for frontmatter and update dates under the default `doctor`
-scope. The relative-file link check applies to the root `AGENTS.md`.
+scope. The link check covers the same documents. A broken link is an error in the root
+`AGENTS.md` and a warning elsewhere.
 
 ## 2. `docs/` subtrees (scaffolded for user projects)
 
@@ -100,7 +101,6 @@ managed surface:
 
 - `docs/decisions/` — open questions and design notes (this file lives here
   too).
-- `docs/origin/` — historical planning docs (do not edit).
 - `docs/roadmap-archive.md` — archived released-milestone detail
   ([ADR 0039](./adr/0039-documentation-hygiene-and-context-budget.md)).
 

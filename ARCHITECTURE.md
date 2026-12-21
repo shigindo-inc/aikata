@@ -118,7 +118,7 @@ aikata/
 | `internal/config` | Parse / write `.aikata/aikata.yaml` | YAML schema and migration logic. |
 | `internal/presets` | Preset registry; merges presets with flags | Pure logic, no I/O. |
 | `internal/templates` | Wraps `embed.FS`, performs Go-template rendering | Knows about template syntax; not about presets. |
-| `internal/docmeta` | Shared document-metadata parsing (frontmatter + Markdown link extraction) | Pure logic, no I/O; reused by `doctor` and `docmap` so link parsing cannot drift. |
+| `internal/docmeta` | Shared document-metadata parsing (frontmatter, links and how they resolve, code to skip) | Pure logic, no I/O; reused by `doctor`, `docmap`, and `adr` so link parsing cannot drift. |
 | `internal/docmap` | Build the doc map (`.aikata/docmap.yaml` / `.aikata/docmap.md`) from the document surface | Reads documents only — no source code. See §13. |
 
 ---

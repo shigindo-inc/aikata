@@ -23,6 +23,9 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
   than 30 days ago, or has more than 200 lines
   ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+- `aikata doctor` checks the links in every document it validates, not only in
+  `AGENTS.md`. A broken link outside `AGENTS.md` is a warning, so
+  `doctor --strict` can now fail where it passed before.
 - `aikata doctor --context` lists every file Claude Code loads at session
   start: `.claude/CLAUDE.md`, the rules in `.claude/rules/`, and `AGENTS.md`
   when Claude Code reads it directly. It warns when Claude Code ignores
@@ -64,6 +67,9 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
+- `aikata doctor` and `aikata map` no longer read links shown in code as real
+  links, and understand link titles, `<...>` destinations, percent-encoding,
+  and links that start with `/`.
 - The `migrate-structure` skill no longer sends the agent to a
   `docs/layout.md` that is not part of the installed skill. The skill has the
   common cases itself and links to the full layout on GitHub.
