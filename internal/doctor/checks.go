@@ -93,15 +93,15 @@ func checkFrontmatter(opts Options) ([]Issue, error) {
 	return issues, err
 }
 
-// checkLinks verifies that every relative markdown link in AGENTS.md
-// resolves to an existing file under TargetDir. Link extraction is
-// shared with `aikata map` via internal/docmeta so the two cannot drift.
+// checkLinks verifies that relative links in the checked documents lead to
+// an existing file or directory. Agents start from AGENTS.md, so a broken
+// link there is an error; in other documents it is a warning.
 func checkLinks(opts Options) ([]Issue, error) {
-	agentsPath := filepath.Join(opts.TargetDir, "AGENTS.md")
-	body, err := os.ReadFile(agentsPath)
+	const agents = "AGENTS.md"
+	body, err := os.ReadFile(filepath.Join(opts.TargetDir, agents))
 	if errors.Is(err, fs.ErrNotExist) {
 		return []Issue{{
-			Level: LevelError, File: "AGENTS.md",
+			Level: LevelError, File: agents,
 			Message: "AGENTS.md not found in project root",
 		}}, nil
 	}
@@ -109,20 +109,33 @@ func checkLinks(opts Options) ([]Issue, error) {
 		return nil, err
 	}
 
+	issues, err := brokenLinks(opts.TargetDir, agents, body, LevelError)
+	if err != nil {
+		return nil, err
+	}
+	err = walkMarkdown(opts, func(rel string, body []byte) error {
+		if rel == agents {
+			return nil
+		}
+		found, err := brokenLinks(opts.TargetDir, rel, body, LevelWarning)
+		issues = append(issues, found...)
+		return err
+	})
+	return issues, err
+}
+
+func brokenLinks(root, rel string, body []byte, level Level) ([]Issue, error) {
 	var issues []Issue
 	for _, link := range docmeta.ExtractLinks(body) {
-		// AGENTS.md lives in the project root, so links resolve relative
-		// to TargetDir.
-		full := filepath.Join(opts.TargetDir, filepath.FromSlash(link.Target))
-		if _, err := os.Stat(full); err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				issues = append(issues, Issue{
-					Level: LevelError, File: "AGENTS.md", Line: link.Line,
-					Message: fmt.Sprintf("broken link: %s", link.Raw),
-				})
-			} else {
-				return nil, err
-			}
+		_, err := os.Stat(filepath.Join(root, filepath.FromSlash(link.Resolve(rel))))
+		if errors.Is(err, fs.ErrPermission) {
+			return nil, err
+		}
+		if err != nil {
+			issues = append(issues, Issue{
+				Level: level, File: rel, Line: link.Line,
+				Message: fmt.Sprintf("broken link: %s", link.Raw),
+			})
 		}
 	}
 	return issues, nil
