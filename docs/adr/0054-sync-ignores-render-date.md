@@ -13,8 +13,9 @@ audience: [human, agent]
 - **Related**: ADR 0011 (`aikata sync` design) and ADR 0014 (manifest
   lifecycle), whose bodies stay immutable: this ADR supersedes the
   sentence in ADR 0011 D4, repeated for `aikata sync` in ADR 0014, that a
-  conflicted run leaves the manifest stale; ADR 0025 (the manifest records the upstream
-  rendering), ADR 0048 (accepting a resolution per file)
+  conflicted run leaves the manifest stale; ADR 0025 (the manifest records
+  the upstream rendering); ADR 0048 (accepting a resolution per file, whose
+  check decision 6 widens)
 
 ## Context
 
@@ -48,6 +49,8 @@ change, they conflicted too, although nobody had edited them.
 5. Sync records every file that did not conflict, even when others did. A
    conflicted file keeps its old entry, or stays without one, until its
    resolution is accepted (ADR 0048).
+6. `--accept-conflict` also accepts a file that equals the template, which
+   is what taking the template's side of a conflict leaves.
 
 ## Consequences
 
@@ -56,9 +59,10 @@ change, they conflicted too, although nobody had edited them.
   The date then says when the content last changed.
 - Projects created by earlier versions benefit without a migration, and
   older binaries can still read and write the manifest.
-- A stale entry is not repaired when the template changed again since the
-  file was written: its earlier text can no longer be rendered. Such a file
-  conflicts once.
+- A stale entry left by an earlier version is not repaired when the file
+  was edited afterwards, or when the template changed again since the file
+  was written: no rendering equals the file. Such a file conflicts once
+  when its template no longer matches the entry.
 - A file whose only edit is its date, set to an earlier day, counts as
   unedited. The next template change overwrites that date.
 - When a template changed or a file was edited, sync renders every day since

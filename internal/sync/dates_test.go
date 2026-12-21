@@ -154,6 +154,37 @@ func TestRun_ConflictedRun_RecordsOtherFiles(t *testing.T) {
 	}
 }
 
+// TestAcceptConflict_TemplateSideTaken: the resolved file equals the
+// template as rendered on the day of the conflict.
+func TestAcceptConflict_TemplateSideTaken(t *testing.T) {
+	for name, acceptDay := range map[string]time.Time{
+		"same day": laterDay,
+		"next day": laterDay.AddDate(0, 0, 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			other := t.TempDir()
+			seedOn(t, other, laterDay)
+			resolved := readFile(t, other, "SPEC.md")
+
+			root := t.TempDir()
+			seedOn(t, root, scaffoldDay)
+			recordOldTemplate(t, root, "SPEC.md", "old template\n")
+			writeFile(t, root, "SPEC.md", "old template\nlocal edit\n")
+			if res := syncOn(t, root, laterDay); res.Conflicts != 1 {
+				t.Fatalf("conflicts = %d, want 1: %v", res.Conflicts, filePaths(res))
+			}
+
+			writeFile(t, root, "SPEC.md", resolved)
+			if _, err := Run(Options{Root: root, Clock: on(acceptDay), AcceptConflicts: []string{"SPEC.md"}, Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}}); err != nil {
+				t.Fatal(err)
+			}
+			if manifestHash(t, root, "SPEC.md") != config.HashContent([]byte(resolved)) {
+				t.Error("the accepted file was not recorded")
+			}
+		})
+	}
+}
+
 // TestRun_ConflictWithoutEntry_StaysUnrecorded: a user's own file at a
 // path aikata newly renders has no baseline until it is accepted.
 func TestRun_ConflictWithoutEntry_StaysUnrecorded(t *testing.T) {
@@ -217,6 +248,19 @@ func TestRun_StaleEntryOfUneditedFile(t *testing.T) {
 				t.Errorf("next run: status = %q, want %q", got, StatusUnchanged)
 			}
 		})
+	}
+}
+
+func TestHashOnDisk_LeavesOutFilesThatNeverEqualARendering(t *testing.T) {
+	root := t.TempDir()
+	seedOn(t, root, scaffoldDay)
+	upstream := map[string]string{".gitignore": "", "SPEC.md": "", "README.md": "", "missing.md": ""}
+	got, err := hashOnDisk(root, upstream, func(path string) bool { return path == "README.md" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got["SPEC.md"] != config.HashContent([]byte(readFile(t, root, "SPEC.md"))) {
+		t.Errorf("hashes = %v, want SPEC.md only", got)
 	}
 }
 

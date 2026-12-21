@@ -330,13 +330,7 @@ func Run(opts Options) (RunResult, error) {
 		ancestorHash[f.Path] = f.SHA256
 	}
 
-	var rendered []string
-	for path := range upstream {
-		if !isOwned(path) {
-			rendered = append(rendered, path)
-		}
-	}
-	onDisk, err := hashFiles(opts.Root, rendered)
+	onDisk, err := hashOnDisk(opts.Root, upstream, isOwned)
 	if err != nil {
 		return RunResult{}, fmt.Errorf("sync: %w", err)
 	}

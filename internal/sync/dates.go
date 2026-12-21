@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/shigindo-inc/aikata/internal/config"
+	"github.com/shigindo-inc/aikata/internal/managed"
 	"github.com/shigindo-inc/aikata/internal/scaffold"
 )
 
@@ -79,10 +80,16 @@ func restoreEarlierRenderings(upstream, recorded, onDisk map[string]string, plan
 	return nil
 }
 
-// hashFiles returns the hash of each of paths that exists under root.
-func hashFiles(root string, paths []string) (map[string]string, error) {
-	hashes := make(map[string]string, len(paths))
-	for _, path := range paths {
+// hashOnDisk returns the hash of each file in upstream that exists under
+// root and can equal a rendering. That leaves out owned paths, and
+// managed-append files, which wrap the rendering in a marked block: looking
+// for those would search every day on each run.
+func hashOnDisk(root string, upstream map[string]string, isOwned func(string) bool) (map[string]string, error) {
+	hashes := make(map[string]string, len(upstream))
+	for path := range upstream {
+		if isOwned(path) || managed.IsAppendPath(path) {
+			continue
+		}
 		body, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

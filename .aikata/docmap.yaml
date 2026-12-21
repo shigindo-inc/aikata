@@ -638,7 +638,7 @@ docs:
       managed: true
     - path: docs/adr/0054-sync-ignores-render-date.md
       title: ADR 0054 — Sync ignores the render date
-      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0011 (`aikata sync` design) and ADR 0014 (manifest lifecycle), whose bodies stay immutable: this ADR supersedes the sentence in ADR 0011 D4, repeated for `aikata sync` in ADR 0014, that a conflicted run leaves the manifest stale; ADR 0025 (the manifest records the upstream rendering), ADR 0048 (accepting a resolution per file)'
+      summary: '- **Status**: Accepted (2026-12-21) - **Date**: 2026-12-21 - **Related**: ADR 0011 (`aikata sync` design) and ADR 0014 (manifest lifecycle), whose bodies stay immutable: this ADR supersedes the sentence in ADR 0011 D4, repeated for `aikata sync` in ADR 0014, that a conflicted run leaves the manifest stale; ADR 0025 (the manifest records the upstream rendering); ADR 0048 (accepting a resolution per file, whose check decision 6 widens)'
       status: draft
       updated: "2026-12-21"
       managed: true
