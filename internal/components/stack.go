@@ -97,20 +97,16 @@ func (stackComponent) Add(ctx AddContext) error {
 	// (record template hash even for skipped writes) so user-customised
 	// stack guides register as `user-only-edit` on the next sync
 	// rather than upstream-added or conflict-markered.
-	langDir, _, lerr := templates.LangDir("presets/"+name, ctx.Lang)
-	if lerr != nil {
-		return fmt.Errorf("components: stack: %w", lerr)
-	}
-	tmplPath := langDir + "/docs/stacks/" + name + ".md.tmpl"
-	data := map[string]any{
-		"ProjectName": ctx.ProjectName,
-		"Lang":        ctx.Lang,
-		"Stacks":      []string{name},
-	}
-	rendered, rerr := templates.Render(tmplPath, data, ctx.Clock)
+	files, rerr := RenderStackGuide(name, SingleFileParams{
+		Lang:        ctx.Lang,
+		ProjectName: ctx.ProjectName,
+		Clock:       ctx.Clock,
+	})
 	if rerr != nil {
-		return fmt.Errorf("components: stack: render %s: %w", tmplPath, rerr)
+		return rerr
 	}
+	stackRel := "docs/stacks/" + name + ".md"
+	rendered := files[stackRel]
 
 	if ctx.DryRun {
 		w := stdout(ctx)
@@ -143,8 +139,7 @@ func (stackComponent) Add(ctx AddContext) error {
 	// Even when the on-disk file pre-existed and we did not write,
 	// the manifest must record the template so the next sync
 	// classifies any user customisation as user-only-edit.
-	stackRel := "docs/stacks/" + name + ".md"
-	if rerr := RecordInManifest(ctx.TargetDir, ctx.Now(), map[string]string{stackRel: rendered}); rerr != nil {
+	if rerr := RecordInManifest(ctx.TargetDir, ctx.Now(), files); rerr != nil {
 		return rerr
 	}
 
@@ -170,6 +165,29 @@ func (stackComponent) Add(ctx AddContext) error {
 		}
 	}
 	return nil
+}
+
+// RenderStackGuide renders docs/stacks/<name>.md for a bundled stack.
+// `enable stack` and scaffold's rendering for `sync` share it, so the
+// guide a project syncs against is the one `enable` wrote.
+func RenderStackGuide(name string, p SingleFileParams) (map[string]string, error) {
+	if !stackKnown(name) {
+		return nil, fmt.Errorf("components: stack: unknown stack %q (known: %s)", name, strings.Join(Stacks(), ", "))
+	}
+	langDir, _, err := templates.LangDir("presets/"+name, p.Lang)
+	if err != nil {
+		return nil, fmt.Errorf("components: stack: %w", err)
+	}
+	tmplPath := langDir + "/docs/stacks/" + name + ".md.tmpl"
+	content, err := templates.Render(tmplPath, map[string]any{
+		"ProjectName": p.ProjectName,
+		"Lang":        p.Lang,
+		"Stacks":      []string{name},
+	}, p.Clock)
+	if err != nil {
+		return nil, fmt.Errorf("components: stack: render %s: %w", tmplPath, err)
+	}
+	return map[string]string{"docs/stacks/" + name + ".md": content}, nil
 }
 
 func stackKnown(name string) bool {

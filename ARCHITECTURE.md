@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -118,7 +118,7 @@ aikata/
 | `internal/config` | Parse / write `.aikata/aikata.yaml` | YAML schema and migration logic. |
 | `internal/presets` | Preset registry; merges presets with flags | Pure logic, no I/O. |
 | `internal/templates` | Wraps `embed.FS`, performs Go-template rendering | Knows about template syntax; not about presets. |
-| `internal/docmeta` | Shared document-metadata parsing (frontmatter + Markdown link extraction) | Pure logic, no I/O; reused by `doctor` and `docmap` so link parsing cannot drift. |
+| `internal/docmeta` | Shared document-metadata parsing (frontmatter, links and how they resolve, code to skip) | Pure logic, no I/O; reused by `doctor`, `docmap`, and `adr` so link parsing cannot drift. |
 | `internal/docmap` | Build the doc map (`.aikata/docmap.yaml` / `.aikata/docmap.md`) from the document surface | Reads documents only — no source code. See §13. |
 
 ---
@@ -232,14 +232,14 @@ belongs in optional `UI.md` when enabled. See
 Every command decides per file **how** it touches an existing path. There
 are exactly seven disciplines; this table is the single reference (the
 behaviour is otherwise spread across ADRs 0002 / 0011 / 0018 / 0019 /
-0025 / 0031 / 0037 / 0038 and the `internal/scaffold`,
+0025 / 0031 / 0037 / 0038 / 0060 and the `internal/scaffold`,
 `internal/components`, `internal/sync`, and `internal/generate`
 packages). When adding a code path that writes a project file, pick one
 of these — do not invent an eighth.
 
 | # | Discipline | On absent | On existing | Used by | Code | ADR |
 |---|---|---|---|---|---|---|
-| 1 | **Overwrite (disposable)** | write | **overwrite** unconditionally | `aikata generate` artifacts (`CLAUDE.md`, `.cursor/rules/main.mdc`) | `internal/generate` `writeAll` | 0002 |
+| 1 | **Overwrite (disposable)** | write | **overwrite** when aikata generated the file; else **error** before any write (also for a symlink in the path) | `aikata generate` artifacts (`CLAUDE.md`, `.cursor/rules/main.mdc`) | `internal/generate` `checkOwnership` → `writeAll` | 0002 / 0060 |
 | 2 | **Atomic full-tree write** | write all-or-nothing | overwrite (only reached with `--force`; else → #6) | `aikata init` greenfield scaffold | `scaffold.writeAll` | — |
 | 3 | **Managed-append (block)** | write the framed block (markers + body) | merge: replace only the `# >>> aikata managed >>>` block, byte-preserve user lines, move lines added inside the block below it | `.gitignore` at init **and** `aikata sync` time | `scaffold.contentForWrite` + `sync` `mergeManaged` + `internal/managed` (`ApplyBlock` / `Frame` / `IsAppendPath`) | 0018 / 0038 / 0056 |
 | 4 | **Create-or-skip (`writeIfMissing`)** | write | **skip** + notice (never overwrite) | single-file capabilities (`enable ui/api/tdd/changelog/prompts/env`, `memory`) | `singleFile.Add` → `writeIfMissing` | 0004 / 0034 / 0037 |

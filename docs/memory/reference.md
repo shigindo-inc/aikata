@@ -38,8 +38,8 @@ question; bookmark them here so they are one click away. See
 - [2026-05-21] [`../adr/`](../adr/) — Architecture Decision Records.
 - [2026-05-21] [`../decisions/open-questions.md`](../decisions/open-questions.md)
   — undecided items.
-- [2026-05-21] [`../origin/`](../origin/) — historical planning docs
-  (do not edit).
+- [2026-05-21] Historical planning docs: git history only, commit `ea48abf`
+  (`docs/origin/` was removed).
 
 ## External specs and prior art
 

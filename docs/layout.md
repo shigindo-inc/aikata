@@ -47,7 +47,8 @@ Top-level minimalism caps the project root at **8 non-hidden files** after
 | `CONTRIBUTING.md` / `SECURITY.md` | Contributor / security policy | `--oss` (v1.0) | — | prose (not frontmatter-validated) |
 
 "✅ canonical" = present in `canonicalDocNames`; checked for frontmatter and update dates under the default `doctor`
-scope. The relative-file link check applies to the root `AGENTS.md`.
+scope. The link check covers the same documents. A broken link is an error in the root
+`AGENTS.md` and a warning elsewhere.
 
 ## 2. `docs/` subtrees (scaffolded for user projects)
 
@@ -91,7 +92,7 @@ minimalism.
 | `.aikata/manifest.yaml` | Template text that each file last received, for the `sync` 3-way merge | [ADR 0061](./adr/0061-manifest-holds-the-template-text.md) |
 | `.aikata/docmap.yaml` · `.aikata/docmap.md` | Doc map (derived; not manifest-tracked) | [ADR 0044](./adr/0044-doc-map-derived-artifact.md) |
 | `.aikata-proposed/` | Proposal tree from `init` in a non-empty dir (transient) | [ADR 0037](./adr/0037-tighten-adoption-mutation-boundaries.md) |
-| Generated AI-tool artifacts (`CLAUDE.md`, `.cursor/rules/`, …) | Disposable; overwritten by `generate` | [ADR 0002](./adr/0002-agents-md-as-canonical.md) |
+| Generated AI-tool artifacts (`CLAUDE.md`, `.cursor/rules/`, …) | Disposable; overwritten by `generate`, which refuses files it did not generate | [ADR 0002](./adr/0002-agents-md-as-canonical.md), [ADR 0060](./adr/0060-generate-replaces-only-its-own-files.md) |
 
 ## 4. aikata-repo-internal only (NOT scaffolded for users)
 
@@ -101,7 +102,6 @@ managed surface:
 
 - `docs/decisions/` — open questions and design notes (this file lives here
   too).
-- `docs/origin/` — historical planning docs (do not edit).
 - `docs/roadmap-archive.md` — archived released-milestone detail
   ([ADR 0039](./adr/0039-documentation-hygiene-and-context-budget.md)).
 

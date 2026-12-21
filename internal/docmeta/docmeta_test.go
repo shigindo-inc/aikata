@@ -49,6 +49,58 @@ func TestExtractLinks(t *testing.T) {
 	}
 }
 
+func TestExtractLinks_Destinations(t *testing.T) {
+	cases := []struct {
+		name, line, want string
+	}{
+		{"title", `[a](b.md "The title")`, "b.md"},
+		{"angle brackets", "[a](<my file.md>)", "my file.md"},
+		{"percent-encoding", "[a](my%20file.md)", "my file.md"},
+		{"parentheses", "[a](b_(c).md)", "b_(c).md"},
+		{"code in the text", "[`a`](b.md)", "b.md"},
+		{"image", "![a](b.png)", "b.png"},
+		{"from the root", "[a](/docs/b.md)", "/docs/b.md"},
+		{"other scheme", "[a](vscode://file/b.md)", ""},
+		{"protocol-relative", "[a](//example.com/b.md)", ""},
+		{"heading", "[a](#b)", ""},
+		{"code span", "`[a](b.md)`", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ""
+			for _, l := range ExtractLinks([]byte(tc.line)) {
+				got += l.Target
+			}
+			if got != tc.want {
+				t.Errorf("ExtractLinks(%q) = %q, want %q", tc.line, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestExtractLinks_SkipsFencedCode(t *testing.T) {
+	body := "[a](a.md)\n```md\n[b](b.md)\n```\n~~~\n```\n[c](c.md)\n~~~\n[d](d.md)\n"
+	links := ExtractLinks([]byte(body))
+	if len(links) != 2 || links[0].Target != "a.md" || links[1].Target != "d.md" || links[1].Line != 9 {
+		t.Fatalf("links = %#v, want a.md on line 1 and d.md on line 9", links)
+	}
+}
+
+func TestLinkResolve(t *testing.T) {
+	cases := []struct{ target, from, want string }{
+		{"docs/a.md", "README.md", "docs/a.md"},
+		{"../b.md", "docs/adr/0001-a.md", "docs/b.md"},
+		{"/docs/b.md", "docs/adr/0001-a.md", "docs/b.md"},
+		{"../../../x.md", "docs/adr/0001-a.md", "../x.md"},
+		{"../adr/", "docs/memory/a.md", "docs/adr"},
+	}
+	for _, tc := range cases {
+		if got := (Link{Target: tc.target}).Resolve(tc.from); got != tc.want {
+			t.Errorf("%q from %q = %q, want %q", tc.target, tc.from, got, tc.want)
+		}
+	}
+}
+
 func TestSkipDir_NameDenylist(t *testing.T) {
 	if !SkipDir(".cursor", "/tmp/proj/.cursor", "/tmp/proj") {
 		t.Fatal(".cursor must stay skipped")

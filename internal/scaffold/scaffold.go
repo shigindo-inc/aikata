@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -277,6 +278,23 @@ func renderInto(opts Options) (map[string]string, error) {
 			return nil, fmt.Errorf("scaffold: %w", err)
 		}
 		for k, v := range files {
+			rendered[k] = v
+		}
+	}
+
+	// The flutter and typescript presets already contain their own guide.
+	// Rendering every listed stack also covers those that
+	// `aikata enable stack` added to another preset.
+	for _, stack := range opts.Stacks {
+		// aikata.yaml may name a stack that has no bundled guide.
+		if !slices.Contains(components.Stacks(), stack) {
+			continue
+		}
+		guide, err := components.RenderStackGuide(stack, sfp)
+		if err != nil {
+			return nil, fmt.Errorf("scaffold: %w", err)
+		}
+		for k, v := range guide {
 			rendered[k] = v
 		}
 	}

@@ -16,7 +16,7 @@ from rules and short-term working state.
 |---|---|---|---|
 | [`AGENTS.md`](../../AGENTS.md) | Long, invariant | Human (canonical) | **Rules** — what must always be true |
 | `docs/memory/*` | Long, mutable | Agent + Human | **Memory** — what we have learned |
-| [`docs/tasks/current.md`](../tasks/current.md) (planned v0.1) | Short | Agent (frequent) | **Working state** — current in-flight work state |
+| `docs/tasks/current.md` (not used in this repository) | Short | Agent (frequent) | **Working state** — current in-flight work state |
 
 For the full design rationale, read
 [ADR 0004 — Long-term Memory Slot](../adr/0004-long-term-memory-slot.md).

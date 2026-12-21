@@ -12,7 +12,9 @@
 package docmeta
 
 import (
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -117,59 +119,70 @@ func FrontmatterValue(lines []string, key string) (value string, line int, ok bo
 	return "", 0, false
 }
 
-// linkRE matches markdown links of the form [text](path). The captured
-// group is the link target, which may be an absolute URL, a mailto:
-// address, or a relative path; ExtractLinks filters to the relative
-// paths.
-var linkRE = regexp.MustCompile(`\[[^\]]*\]\(([^)]+)\)`)
+// linkRE matches Markdown links of the form [text](destination). A
+// destination may hold one level of balanced parentheses.
+var linkRE = regexp.MustCompile(`\[[^\]]*\]\(((?:[^()]|\([^()]*\))+)\)`)
 
-// Link is one relative Markdown link found in a document.
+// linkTitleRE matches the optional title after a link destination.
+var linkTitleRE = regexp.MustCompile(`\s+(?:"[^"]*"|'[^']*')$`)
+
+// urlRE matches destinations that name no file in the project: a URL
+// scheme (https:, mailto:) or a protocol-relative URL.
+var urlRE = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]+:|//)`)
+
+// Link is one Markdown link to a file in the project.
 type Link struct {
-	// Raw is the target text exactly as written inside the parentheses,
+	// Raw is the text exactly as written inside the parentheses,
 	// suitable for echoing in a diagnostic ("broken link: ...").
 	Raw string
-	// Target is the cleaned, slash-form relative path: URL fragment and
-	// query stripped, a leading "./" removed, surrounding space trimmed.
-	// It is resolved by the caller relative to the linking document's own
-	// directory (doctor resolves AGENTS.md links against the root; docmap
-	// resolves each document's links against that document's directory).
+	// Target is the slash-form path without title, URL fragment, query,
+	// percent-encoding, or leading "./". Use Resolve to get a path from
+	// the project root.
 	Target string
 	// Line is the 1-based line number of the link in the document body.
 	Line int
 }
 
-// ExtractLinks returns every relative inter-document link in body, in
-// source order. Absolute URLs (http/https), mailto: addresses, and empty
-// targets are excluded — only links that can resolve to a file on disk
-// are returned. Resolution (joining Target with a base directory and
-// checking existence) is left to the caller so the same parse serves
-// both the root-relative doctor check and the per-document docmap graph.
+// Resolve returns the project-relative slash path the link points to when
+// it is written in the document at fromRel. A target that starts with "/"
+// counts from the project root, as GitHub renders it.
+func (l Link) Resolve(fromRel string) string {
+	if rooted, ok := strings.CutPrefix(l.Target, "/"); ok {
+		return path.Clean(rooted)
+	}
+	return path.Join(path.Dir(fromRel), l.Target)
+}
+
+// ExtractLinks returns every link to a project file in body, in source
+// order. It leaves out URLs, links to a heading in the same document, and
+// links in code.
 func ExtractLinks(body []byte) []Link {
 	var links []Link
-	lineNum := 0
-	for _, line := range strings.Split(string(body), "\n") {
-		lineNum++
+	for i, line := range strings.Split(BlankCode(string(body)), "\n") {
 		for _, m := range linkRE.FindAllStringSubmatch(line, -1) {
-			raw := m[1]
-			target := raw
-			// Strip URL fragment and query.
-			if i := strings.IndexAny(target, "#?"); i >= 0 {
-				target = target[:i]
+			if target := linkTarget(m[1]); target != "" {
+				links = append(links, Link{Raw: m[1], Target: target, Line: i + 1})
 			}
-			target = strings.TrimSpace(target)
-			if target == "" {
-				continue
-			}
-			if isAbsoluteURL(target) || strings.HasPrefix(target, "mailto:") {
-				continue
-			}
-			target = strings.TrimPrefix(target, "./")
-			links = append(links, Link{Raw: raw, Target: target, Line: lineNum})
 		}
 	}
 	return links
 }
 
-func isAbsoluteURL(s string) bool {
-	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
+// linkTarget returns the path a link destination names, or "" when it
+// names no project file.
+func linkTarget(raw string) string {
+	target := linkTitleRE.ReplaceAllString(strings.TrimSpace(raw), "")
+	if inner, ok := strings.CutPrefix(target, "<"); ok {
+		target = strings.TrimSuffix(inner, ">")
+	}
+	if urlRE.MatchString(target) {
+		return ""
+	}
+	if i := strings.IndexAny(target, "#?"); i >= 0 {
+		target = target[:i]
+	}
+	if decoded, err := url.PathUnescape(target); err == nil {
+		target = decoded
+	}
+	return strings.TrimPrefix(strings.TrimSpace(target), "./")
 }

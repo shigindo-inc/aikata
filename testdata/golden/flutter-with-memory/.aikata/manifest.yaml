@@ -101,6 +101,11 @@ files:
             Do not use `docs/tasks/current.md` as a backlog or task archive. Move
             durable information out of it before handoff.
 
+            An `Accepted` ADR records a decision. It does not show that the code follows
+            it yet. If the two differ, look for a later ADR and for open work. If neither
+            explains the difference, ask the maintainer before you change the code or
+            write a new ADR.
+
             ## 6. When stuck
 
             In order of preference:
