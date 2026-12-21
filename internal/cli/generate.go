@@ -43,7 +43,7 @@ func newGenerateCmd() *cobra.Command {
 				if errors.Is(err, os.ErrNotExist) {
 					return &ExitError{
 						Code: 2,
-						Err:  fmt.Errorf("%s not found; run `aikata init` first or cd into an aikata project", config.PrimaryPath(target)),
+						Err:  fmt.Errorf("%s not found; run `aikata fill` to add it and the other missing documents, or cd into an aikata project", config.PrimaryPath(target)),
 					}
 				}
 				return fmt.Errorf("generate: locate config: %w", err)
