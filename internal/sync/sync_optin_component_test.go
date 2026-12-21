@@ -8,6 +8,7 @@ import (
 
 	"github.com/shigindo-inc/aikata/internal/components"
 	"github.com/shigindo-inc/aikata/internal/config"
+	"github.com/shigindo-inc/aikata/internal/scaffold"
 )
 
 // enableComponent runs an enable-tier component against a scaffolded
@@ -39,24 +40,27 @@ func TestInferFlags_DetectsOptInComponentPairs(t *testing.T) {
 	cases := []struct {
 		name string
 		path string
-		get  func(withFlags) bool
+		get  func(scaffold.Options) bool
 	}{
-		{"usecases ledger", "docs/usecases.md", func(f withFlags) bool { return f.WithModeling }},
-		{"domain model", "docs/domain.md", func(f withFlags) bool { return f.WithModeling }},
-		{"prompt library", "docs/prompts.md", func(f withFlags) bool { return f.WithPrompts }},
-		{"env template", ".env.example", func(f withFlags) bool { return f.WithEnv }},
+		{"usecases ledger", "docs/usecases.md", func(f scaffold.Options) bool { return f.WithModeling }},
+		{"domain model", "docs/domain.md", func(f scaffold.Options) bool { return f.WithModeling }},
+		{"prompt library", "docs/prompts.md", func(f scaffold.Options) bool { return f.WithPrompts }},
+		{"env template", ".env.example", func(f scaffold.Options) bool { return f.WithEnv }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			m := config.Manifest{Files: []config.ManifestFile{{Path: tc.path}}}
-			if !tc.get(inferFlags(m)) {
+			var plan scaffold.Options
+			inferFlags(m, &plan)
+			if !tc.get(plan) {
 				t.Errorf("inferFlags did not detect the opt-in from %q", tc.path)
 			}
 		})
 	}
 
 	// Narrow detection: an unrelated manifest must not light any of them up.
-	f := inferFlags(config.Manifest{Files: []config.ManifestFile{{Path: "README.md"}}})
+	var f scaffold.Options
+	inferFlags(config.Manifest{Files: []config.ManifestFile{{Path: "README.md"}}}, &f)
 	if f.WithModeling || f.WithPrompts || f.WithEnv {
 		t.Errorf("unrelated manifest lit up an opt-in flag: %+v", f)
 	}
@@ -71,16 +75,16 @@ func TestDerivePlan_SchemaV2_OptInComponentsOR(t *testing.T) {
 	cfg.Components.Prompts = true
 	cfg.Components.Env = true
 
-	_, _, flags, _, _ := derivePlan(config.Manifest{}, cfg, false, overrides{})
+	plan := derivePlan(config.Manifest{}, cfg, false, overrides{})
 
-	if !flags.WithModeling {
-		t.Errorf("components.modeling not honoured: %+v", flags)
+	if !plan.WithModeling {
+		t.Errorf("components.modeling not honoured: %+v", plan)
 	}
-	if !flags.WithPrompts {
-		t.Errorf("components.prompts not honoured: %+v", flags)
+	if !plan.WithPrompts {
+		t.Errorf("components.prompts not honoured: %+v", plan)
 	}
-	if !flags.WithEnv {
-		t.Errorf("components.env not honoured: %+v", flags)
+	if !plan.WithEnv {
+		t.Errorf("components.env not honoured: %+v", plan)
 	}
 }
 

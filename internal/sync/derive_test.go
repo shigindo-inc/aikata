@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/shigindo-inc/aikata/internal/config"
+	"github.com/shigindo-inc/aikata/internal/scaffold"
 )
 
 // TestInferFlags_DetectsMonorepo asserts the v0.6.3 addition to
@@ -29,7 +30,9 @@ func TestInferFlags_DetectsMonorepo(t *testing.T) {
 			for _, p := range tc.paths {
 				m.Files = append(m.Files, config.ManifestFile{Path: p})
 			}
-			got := inferFlags(m).WithMonorepo
+			var plan scaffold.Options
+			inferFlags(m, &plan)
+			got := plan.WithMonorepo
 			if got != tc.want {
 				t.Errorf("WithMonorepo for %+v = %v, want %v", tc.paths, got, tc.want)
 			}
@@ -49,22 +52,22 @@ func TestDerivePlan_Rebaseline_HonoursAikataYaml(t *testing.T) {
 			"tdd":      true,
 		},
 	}
-	preset, lang, flags, stacks, _ := derivePlan(config.Manifest{}, cfg, false, overrides{})
+	plan := derivePlan(config.Manifest{}, cfg, false, overrides{})
 
-	if preset != "standard" {
-		t.Errorf("preset = %q, want \"standard\" (rebaseline default)", preset)
+	if plan.Preset != "standard" {
+		t.Errorf("preset = %q, want \"standard\" (rebaseline default)", plan.Preset)
 	}
-	if lang != "ja" {
-		t.Errorf("lang = %q, want \"ja\" (from cfg.Project.Lang)", lang)
+	if plan.Lang != "ja" {
+		t.Errorf("lang = %q, want \"ja\" (from cfg.Project.Lang)", plan.Lang)
 	}
-	if !flags.WithMonorepo {
-		t.Errorf("WithMonorepo not honoured: %+v", flags)
+	if !plan.WithMonorepo {
+		t.Errorf("WithMonorepo not honoured: %+v", plan)
 	}
-	if !flags.WithTDD {
-		t.Errorf("WithTDD not honoured: %+v", flags)
+	if !plan.WithTDD {
+		t.Errorf("WithTDD not honoured: %+v", plan)
 	}
-	if !reflect.DeepEqual(stacks, []string{"flutter"}) {
-		t.Errorf("stacks = %v, want [flutter]", stacks)
+	if !reflect.DeepEqual(plan.Stacks, []string{"flutter"}) {
+		t.Errorf("stacks = %v, want [flutter]", plan.Stacks)
 	}
 }
 
@@ -93,25 +96,25 @@ func TestDerivePlan_Manifest_AikataYamlORs(t *testing.T) {
 			"tdd":      true,
 		},
 	}
-	preset, lang, flags, stacks, _ := derivePlan(m, cfg, true, overrides{})
+	plan := derivePlan(m, cfg, true, overrides{})
 
-	if preset != "standard" {
-		t.Errorf("preset = %q, want manifest's \"standard\"", preset)
+	if plan.Preset != "standard" {
+		t.Errorf("preset = %q, want manifest's \"standard\"", plan.Preset)
 	}
-	if lang != "en" {
-		t.Errorf("lang = %q, want manifest's \"en\" (cfg.Project.Lang shouldn't win when manifest present)", lang)
+	if plan.Lang != "en" {
+		t.Errorf("lang = %q, want manifest's \"en\" (cfg.Project.Lang shouldn't win when manifest present)", plan.Lang)
 	}
-	if !flags.WithUI {
-		t.Errorf("WithUI should be inferred from manifest UI.md entry: %+v", flags)
+	if !plan.WithUI {
+		t.Errorf("WithUI should be inferred from manifest UI.md entry: %+v", plan)
 	}
-	if !flags.WithMonorepo {
-		t.Errorf("WithMonorepo should be OR'd in from cfg.Features: %+v", flags)
+	if !plan.WithMonorepo {
+		t.Errorf("WithMonorepo should be OR'd in from cfg.Features: %+v", plan)
 	}
-	if !flags.WithTDD {
-		t.Errorf("WithTDD should be OR'd in from cfg.Features: %+v", flags)
+	if !plan.WithTDD {
+		t.Errorf("WithTDD should be OR'd in from cfg.Features: %+v", plan)
 	}
-	if !reflect.DeepEqual(stacks, []string{"flutter"}) {
-		t.Errorf("stacks = %v, want [flutter] from cfg.Stacks", stacks)
+	if !reflect.DeepEqual(plan.Stacks, []string{"flutter"}) {
+		t.Errorf("stacks = %v, want [flutter] from cfg.Stacks", plan.Stacks)
 	}
 }
 
@@ -141,19 +144,19 @@ func TestDerivePlan_SchemaV2_ComponentsOR(t *testing.T) {
 			Monorepo: true,
 		},
 	}
-	_, _, flags, _, _ := derivePlan(m, cfg, true, overrides{})
+	plan := derivePlan(m, cfg, true, overrides{})
 
-	if !flags.WithMemory {
-		t.Errorf("Components.Memory not honoured: %+v", flags)
+	if !plan.WithMemory {
+		t.Errorf("Components.Memory not honoured: %+v", plan)
 	}
-	if !flags.WithTDD {
-		t.Errorf("Components.TDD not honoured: %+v", flags)
+	if !plan.WithTDD {
+		t.Errorf("Components.TDD not honoured: %+v", plan)
 	}
-	if !flags.WithMonorepo {
-		t.Errorf("Components.Monorepo not honoured: %+v", flags)
+	if !plan.WithMonorepo {
+		t.Errorf("Components.Monorepo not honoured: %+v", plan)
 	}
-	if !flags.WithUI {
-		t.Errorf("UI must remain true via manifest OR-merge even when schema-v2 says false: %+v", flags)
+	if !plan.WithUI {
+		t.Errorf("UI must remain true via manifest OR-merge even when schema-v2 says false: %+v", plan)
 	}
 }
 
@@ -172,9 +175,9 @@ func TestDerivePlan_SchemaV2_LegacyFeaturesStillRead(t *testing.T) {
 			"monorepo": true,
 		},
 	}
-	_, _, flags, _, _ := derivePlan(config.Manifest{}, cfg, false, overrides{})
-	if !flags.WithTDD || !flags.WithMonorepo {
-		t.Errorf("legacy features.{tdd,monorepo} must still set flags pre-migration: %+v", flags)
+	plan := derivePlan(config.Manifest{}, cfg, false, overrides{})
+	if !plan.WithTDD || !plan.WithMonorepo {
+		t.Errorf("legacy features.{tdd,monorepo} must still set flags pre-migration: %+v", plan)
 	}
 }
 
@@ -201,24 +204,24 @@ func TestDerivePlan_Overrides_TakePrecedence(t *testing.T) {
 	wantStacks := []string{"typescript"}
 	wantMono := false
 
-	preset, lang, flags, stacks, _ := derivePlan(m, cfg, true, overrides{
+	plan := derivePlan(m, cfg, true, overrides{
 		Preset:       &wantPreset,
 		Lang:         &wantLang,
 		Stacks:       &wantStacks,
 		WithMonorepo: &wantMono,
 	})
 
-	if preset != wantPreset {
-		t.Errorf("preset = %q, want %q (CLI override)", preset, wantPreset)
+	if plan.Preset != wantPreset {
+		t.Errorf("preset = %q, want %q (CLI override)", plan.Preset, wantPreset)
 	}
-	if lang != wantLang {
-		t.Errorf("lang = %q, want %q (CLI override)", lang, wantLang)
+	if plan.Lang != wantLang {
+		t.Errorf("lang = %q, want %q (CLI override)", plan.Lang, wantLang)
 	}
-	if !reflect.DeepEqual(stacks, wantStacks) {
-		t.Errorf("stacks = %v, want %v (CLI override replaces cfg.Stacks)", stacks, wantStacks)
+	if !reflect.DeepEqual(plan.Stacks, wantStacks) {
+		t.Errorf("stacks = %v, want %v (CLI override replaces cfg.Stacks)", plan.Stacks, wantStacks)
 	}
-	if flags.WithMonorepo != wantMono {
-		t.Errorf("WithMonorepo = %v, want %v (CLI override must beat inferFlags + cfg.Features)", flags.WithMonorepo, wantMono)
+	if plan.WithMonorepo != wantMono {
+		t.Errorf("WithMonorepo = %v, want %v (CLI override must beat inferFlags + cfg.Features)", plan.WithMonorepo, wantMono)
 	}
 }
 
