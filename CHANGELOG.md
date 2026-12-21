@@ -30,6 +30,8 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata list adrs` no longer takes a date-named document linked from a
+  status line, such as `../research/2026-11-23-notes.md`, for ADR 2026.
 - Running `aikata enable` or `aikata fill` before `aikata sync` no longer
   hides a pending template change. Both used to record the new template as
   the baseline of a file they left untouched, so sync kept the old text as

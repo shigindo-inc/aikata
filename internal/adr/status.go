@@ -1,6 +1,7 @@
 package adr
 
 import (
+	"path"
 	"regexp"
 	"sort"
 	"strconv"
@@ -44,7 +45,6 @@ var statusLineRE = regexp.MustCompile(`(?i)\*\*(?:Status|状態)\*\*\s*[:：]\s*
 var (
 	leadingWordRE = regexp.MustCompile(`^[\s*_` + "`" + `]*([A-Za-z]+)`)
 	adrMentionRE  = regexp.MustCompile(`\bADR[\s-]?(\d{4})\b`)
-	adrFileRE     = regexp.MustCompile(`(?:^|/)(\d{4})-[a-z0-9][a-z0-9-]*\.md$`)
 )
 
 // Status is the decision status declared on an ADR's body status line.
@@ -99,8 +99,8 @@ func DecisionWord(value string) (Class, bool) {
 }
 
 // referencedNumbers returns the ADR numbers text names, either as
-// `ADR NNNN` or as a link to an `NNNN-slug.md` file, in order of first
-// appearance.
+// `ADR NNNN` or as a link to an `NNNN-slug.md` file in the ADR directory,
+// in order of first appearance.
 func referencedNumbers(text []byte) []int {
 	type hit struct{ pos, n int }
 	var hits []hit
@@ -109,8 +109,7 @@ func referencedNumbers(text []byte) []int {
 		hits = append(hits, hit{m[0], n})
 	}
 	for _, l := range docmeta.ExtractLinks(text) {
-		if m := adrFileRE.FindStringSubmatch(l.Target); m != nil {
-			n, _ := strconv.Atoi(m[1])
+		if n, ok := linkedNumber(l.Target); ok {
 			hits = append(hits, hit{strings.Index(string(text), l.Raw), n})
 		}
 	}
@@ -125,4 +124,21 @@ func referencedNumbers(text []byte) []int {
 		out = append(out, h.n)
 	}
 	return out
+}
+
+// linkedNumber returns the ADR number a link target written in an ADR
+// points to. The directory must be the ADR's own or one named `adr`:
+// elsewhere, the first four digits of a name such as
+// `2026-11-23-notes.md` are a year.
+func linkedNumber(target string) (int, bool) {
+	dir, file := path.Split(path.Clean(target))
+	if dir != "" && path.Base(dir) != "adr" {
+		return 0, false
+	}
+	m := Pattern.FindStringSubmatch(file)
+	if m == nil {
+		return 0, false
+	}
+	n, err := strconv.Atoi(m[1])
+	return n, err == nil
 }
