@@ -59,6 +59,9 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
+- The `migrate-structure` skill no longer sends the agent to a
+  `docs/layout.md` that is not part of the installed skill. The skill has the
+  common cases itself and links to the full layout on GitHub.
 - A guide added with `aikata enable stack` stays managed. The next
   `aikata sync` used to drop it from the manifest, so it got no more template
   updates. If that happened to you, `sync` picks the guide up again. If you
