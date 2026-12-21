@@ -483,7 +483,8 @@ func TestInferFlags_PresenceBased(t *testing.T) {
 		{Path: "docs/memory/README.md"},
 		{Path: "UI.md"},
 	}}
-	flags := inferFlags(m)
+	var flags scaffold.Options
+	inferFlags(m, &flags)
 	if !flags.WithMemory || !flags.WithUI {
 		t.Errorf("inference incomplete: %+v", flags)
 	}
