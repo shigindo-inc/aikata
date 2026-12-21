@@ -41,6 +41,8 @@ audience: agent
 
 - **シークレットをコミットしない。** 代わりに `.env.example` のパターンを参照。
 - **作業の開始時と終了時に [`docs/tasks/current.md`](./docs/tasks/current.md) を更新する。**
+  更新する担当は 1 人（1 つのエージェント）に決める。単独の作業なら自分が担当。
+  担当でない人は、更新してほしい内容を担当に伝える。
 - **新規コードにはテストを追加する**: widget tests を `test/` 配下に
   `lib/` と 1:1 で配置。完了宣言前に `flutter test` を必ず実行。
 - **コミット前に `flutter analyze` を走らせる**。警告 0 が基準。
@@ -73,5 +75,5 @@ audience: agent
 1. [`docs/troubleshooting.md`](./docs/troubleshooting.md) を確認 — 問題が既知である可能性が高い。
 2. [`docs/adr/`](./docs/adr/) で過去の設計判断を確認。
 3. [`docs/stacks/flutter.md`](./docs/stacks/flutter.md) でスタック固有のガイダンスを確認。
-4. 質問を文書化し、`docs/tasks/current.md` に追記してメンテナーに surface する。
+4. メンテナーに質問し、メンテナーの目に入る場所に書き残す。
    アーキテクチャ上の重要点を黙って推測しない。

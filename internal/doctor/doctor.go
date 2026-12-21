@@ -88,6 +88,7 @@ var builtinChecks = []struct {
 	{"adr-numbering", checkADRNumbering},
 	{"memory", checkMemory},
 	{"updated", checkUpdated},
+	{"current-task", checkCurrentTask},
 	{"env", checkEnvExample},
 	{"glossary", checkGlossary},
 	{"docmap", checkDocMap},

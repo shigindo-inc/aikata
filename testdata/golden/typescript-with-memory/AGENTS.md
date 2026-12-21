@@ -44,8 +44,9 @@ Read in this order (markdown auto-numbers; the `1.` prefix is intentional):
 ## 4. Hard rules
 
 - **Never commit secrets.** Reference patterns in `.env.example`.
-- **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when you
-  start and finish work.
+- **Update [`docs/tasks/current.md`](./docs/tasks/current.md)** when work
+  starts and finishes. One person or agent owns the file: you, if you work
+  alone. Others send their updates to the owner.
 - **Add tests** for new code: tests mirror `src/` one-to-one. Run the
   test suite (`vitest` / `jest` — captured in
   `docs/stacks/typescript.md`) before declaring work complete.
@@ -87,6 +88,5 @@ In order of preference:
    the topic.
 3. Check [`docs/stacks/typescript.md`](./docs/stacks/typescript.md) for
    stack-specific guidance.
-4. Write the question down — add it to `docs/tasks/current.md` and
-   surface it to the maintainer rather than silently guessing on an
-   architecturally relevant point.
+4. Ask the maintainer, and write the question down where they will see
+   it, rather than silently guessing on an architecturally relevant point.

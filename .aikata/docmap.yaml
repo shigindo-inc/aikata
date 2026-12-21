@@ -81,6 +81,7 @@ docs:
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0055-skills-are-the-plugin-entry-points.md
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
+        - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
     - path: CONTRIBUTING.md
       title: Contributing to aikata
@@ -188,6 +189,7 @@ docs:
         - docs/adr/0054-sync-ignores-render-date.md
         - docs/adr/0055-skills-are-the-plugin-entry-points.md
         - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
+        - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
         - docs/decisions/open-questions.md
         - docs/japanese-users.ja.md
@@ -247,6 +249,7 @@ docs:
         - docs/adr/0052-adr-inventory.md
         - docs/adr/0053-git-workflow-mode.md
         - docs/adr/0054-sync-ignores-render-date.md
+        - docs/adr/0057-check-the-working-state-file.md
         - docs/adr/0058-sync-options-change-the-project.md
         - docs/decisions/open-questions.md
     - path: docs/adoption.md
@@ -662,6 +665,12 @@ docs:
       status: draft
       updated: "2026-12-21"
       managed: true
+    - path: docs/adr/0057-check-the-working-state-file.md
+      title: ADR 0057 — Check the working state file
+      summary: '- **Status**: Accepted (2026-12-22) - **Date**: 2026-12-22 - **Related**: ADR 0028 (no new settings without evidence), ADR 0033 (doctor scope), ADR 0049 (doctor reports what needs action), ADR 0040 (track-context)'
+      status: draft
+      updated: "2026-12-22"
+      managed: true
     - path: docs/adr/0058-sync-options-change-the-project.md
       title: ADR 0058 — Sync options change the project
       summary: '- **Status**: Accepted (2026-12-22) - **Date**: 2026-12-22 - **Related**: ADR 0013, whose body stays immutable: this ADR supersedes its rule that the `sync` flags are transient, and the precedence of the manifest over `aikata.yaml` for the language; ADR 0048 (accepting conflicts), ADR 0024 (scope and stack), ADR 0028 (no new settings without evidence)'
@@ -787,7 +796,7 @@ docs:
       title: Recommended Layout — the aikata structure on one page
       summary: 'The single, cross-referenced index of **where each kind of document belongs** in an aikata project, what governs it, and whether `aikata doctor` validates it by default. This is the **prescriptive** counterpart to the **descriptive** [doc map](./decisions/docmap-design.md) (`.aikata/docmap.{yaml,md}`, [ADR 0044](./adr/0044-doc-map-derived-artifact.md)): `layout.md` says *what should exist*; the doc map records *what does exist*; reconciling the two is a future migration assistant (ROADMAP v0.14.0).'
       status: draft
-      updated: "2026-08-14"
+      updated: "2026-12-22"
       managed: false
       links:
         - ARCHITECTURE.md
@@ -799,6 +808,7 @@ docs:
         - docs/adr/0008-aikata-owned-config-directory.md
         - docs/adr/0014-manifest-living-record.md
         - docs/adr/0016-aikata-yaml-schema-v2.md
+        - docs/adr/0025-sync-divergent-file-preservation.md
         - docs/adr/0026-workflow-guides-as-opt-in-collaboration-docs.md
         - docs/adr/0029-stack-brief-layout-convention.md
         - docs/adr/0031-brand-exploration-documents-as-one-off-artifacts.md
@@ -808,6 +818,7 @@ docs:
         - docs/adr/0039-documentation-hygiene-and-context-budget.md
         - docs/adr/0044-doc-map-derived-artifact.md
         - docs/adr/0047-modeling-capability-and-per-feature-design-loop-boundary.md
+        - docs/adr/0056-keep-lines-added-inside-the-managed-block.md
         - docs/decisions/docmap-design.md
     - path: docs/memory/README.md
       title: '`docs/memory/` — Long-term Agent Memory'

@@ -18,8 +18,17 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+### Added
+
+- `aikata doctor` warns when `docs/tasks/current.md` was last updated more
+  than 30 days ago, or has more than 200 lines
+  ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+
 ### Changed
 
+- The `AGENTS.md` templates and the `track-context` skill name one owner for
+  `docs/tasks/current.md`, so that parallel sessions do not all edit it. Open
+  questions now go to the maintainer instead of this file.
 - `aikata sync --preset`, `--lang`, and `--with-monorepo` save the setting
   they change, and `sync` names it. The help said that they apply to one run,
   but later runs used them too. Add `--dry-run` to try one without writing
