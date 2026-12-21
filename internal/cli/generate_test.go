@@ -172,3 +172,41 @@ func TestRootCmdShowsGenerateInHelp(t *testing.T) {
 		t.Errorf("help does not mention `generate`:\n%s", buf.String())
 	}
 }
+
+// TestGenerate_AdoptionKeepsHandwrittenClaudeMD follows docs/adoption.md in a
+// repository that already has a CLAUDE.md: fill, then generate.
+func TestGenerate_AdoptionKeepsHandwrittenClaudeMD(t *testing.T) {
+	tmp := t.TempDir()
+	chdir(t, tmp)
+	const rules = "# House rules\n\nNever push on Fridays.\n"
+	path := filepath.Join(tmp, "CLAUDE.md")
+	if err := os.WriteFile(path, []byte(rules), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runFill(t); err != nil {
+		t.Fatalf("fill: %v (out: %s)", err, out)
+	}
+
+	_, err := runGenerate(t)
+	var ee *ExitError
+	if !errors.As(err, &ee) || ee.Code != 2 {
+		t.Fatalf("generate error = %v, want ExitError code 2", err)
+	}
+	if !strings.Contains(err.Error(), "CLAUDE.md") {
+		t.Errorf("error does not name CLAUDE.md: %v", err)
+	}
+	body, readErr := os.ReadFile(path)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if string(body) != rules {
+		t.Fatalf("CLAUDE.md changed:\n%s", body)
+	}
+
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := runGenerate(t); err != nil {
+		t.Fatalf("generate after removing CLAUDE.md: %v (out: %s)", err, out)
+	}
+}

@@ -23,6 +23,11 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
   than 30 days ago, or has more than 200 lines
   ([ADR 0057](./docs/adr/0057-check-the-working-state-file.md)).
+- `aikata doctor --context` lists every file Claude Code loads at session
+  start: `.claude/CLAUDE.md`, the rules in `.claude/rules/`, and `AGENTS.md`
+  when Claude Code reads it directly. It warns when Claude Code ignores
+  `AGENTS.md`, for example because of a personal `CLAUDE.local.md`
+  ([ADR 0059](./docs/adr/0059-list-every-claude-code-instruction-file.md)).
 
 ### Changed
 
@@ -48,10 +53,25 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
+- `aikata generate` no longer replaces a `CLAUDE.md` or
+  `.cursor/rules/main.mdc` that aikata did not generate. Running it after
+  `aikata fill` in a repository with a hand-written `CLAUDE.md` erased that
+  file without a warning. When `CLAUDE.md` was a symbolic link to `AGENTS.md`,
+  it erased `AGENTS.md`. It now writes nothing, names the paths, and exits
+  with code 2
+  ([ADR 0060](./docs/adr/0060-generate-replaces-only-its-own-files.md)).
 - After `aikata sync --lang ja`, `aikata enable` no longer writes English
   documents.
 - `aikata sync` rejects `--preset minimal` and unknown languages instead of
   saving them.
+- The `migrate-structure` skill no longer sends the agent to a
+  `docs/layout.md` that is not part of the installed skill. The skill has the
+  common cases itself and links to the full layout on GitHub.
+- A guide added with `aikata enable stack` stays managed. The next
+  `aikata sync` used to drop it from the manifest, so it got no more template
+  updates. If that happened to you, `sync` picks the guide up again. If you
+  edited it, `sync` reports one conflict
+  ([#210](https://github.com/shigindo-inc/aikata/issues/210)).
 
 ## [0.18.1] - 2026-12-21
 
