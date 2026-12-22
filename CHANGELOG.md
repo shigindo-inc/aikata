@@ -18,6 +18,14 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+### Added
+
+- New skill `tidy-working-state`. When `docs/tasks/current.md` has grown
+  into a log, it sorts each section into keep, move to its owning document,
+  or remove, shows the diff, and writes only what you approve.
+  `track-context` hands over to it when `aikata doctor` warns about the
+  file ([ADR 0062](./docs/adr/0062-tidy-the-working-state-with-a-skill.md)).
+
 ## [0.19.0] - 2026-12-22
 
 **`aikata sync` merges line by line.** When you and a template changed

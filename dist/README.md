@@ -29,15 +29,18 @@ The first-party skill surface is **six** skills, named by capability
   `aikata list adrs --json`, condenses the decisions that still hold into
   the architecture document, and proposes where the rules `AGENTS.md`
   restates belong; it writes nothing without approval (ADR 0052).
+- **`tidy-working-state`** — brings an overgrown `docs/tasks/current.md`
+  back to what the next session needs: keep, move to the owning document,
+  or remove each section, applied only after approval (ADR 0062).
 
 In Claude Code a user starts `manage-docs`, `refresh-docs`, and
 `migrate-structure` from the `/` menu: `/aikata:<name>` in the plugin,
-`/<name>` in the standalone install. `track-context`, `model-feature`, and
-`adr-inventory` are `user-invocable: false`; they stay out of the menu and
+`/<name>` in the standalone install. `track-context`, `model-feature`,
+`adr-inventory`, and `tidy-working-state` are `user-invocable: false`; they stay out of the menu and
 fire from their descriptions. The plugin ships no commands: a command with
 the name of a skill hides that skill (ADR 0055).
 
-All six ship together from the single `aikata` marketplace entry and plugin.
+All seven ship together from the single `aikata` marketplace entry and plugin.
 
 ## Layout
 
@@ -50,7 +53,8 @@ dist/
 │   │   ├── refresh-docs/SKILL.md
 │   │   ├── migrate-structure/SKILL.md
 │   │   ├── model-feature/SKILL.md
-│   │   └── adr-inventory/SKILL.md
+│   │   ├── adr-inventory/SKILL.md
+│   │   └── tidy-working-state/SKILL.md
 │   └── plugin/
 │       ├── .claude-plugin/plugin.json
 │       ├── README.md
@@ -60,7 +64,8 @@ dist/
 │           ├── refresh-docs/SKILL.md       ← byte-identical
 │           ├── migrate-structure/SKILL.md  ← byte-identical
 │           ├── model-feature/SKILL.md      ← byte-identical
-│           └── adr-inventory/SKILL.md      ← byte-identical
+│           ├── adr-inventory/SKILL.md      ← byte-identical
+│           └── tidy-working-state/SKILL.md ← byte-identical
 ├── codex/
 │   └── plugin/
 │       ├── .codex-plugin/plugin.json
@@ -80,10 +85,13 @@ dist/
 │           ├── model-feature/
 │           │   ├── SKILL.md                ← byte-identical
 │           │   └── agents/openai.yaml      ← byte-identical
-│           └── adr-inventory/
+│           ├── adr-inventory/
+│           │   ├── SKILL.md                ← byte-identical
+│           │   └── agents/openai.yaml      ← byte-identical
+│           └── tidy-working-state/
 │               ├── SKILL.md                ← byte-identical
 │               └── agents/openai.yaml      ← byte-identical
-└── universal-skill/                        ← CANONICAL source for all six skills
+└── universal-skill/                        ← CANONICAL source for all seven skills
     ├── manage-docs/
     │   ├── SKILL.md
     │   └── agents/openai.yaml              ← Codex App UI metadata
@@ -99,7 +107,10 @@ dist/
     ├── model-feature/
     │   ├── SKILL.md
     │   └── agents/openai.yaml
-    └── adr-inventory/
+    ├── adr-inventory/
+    │   ├── SKILL.md
+    │   └── agents/openai.yaml
+    └── tidy-working-state/
         ├── SKILL.md
         └── agents/openai.yaml
 ```
@@ -167,7 +178,7 @@ The full install instructions for each surface are below.
 
 ## Claude Code plugin (v0.6+)
 
-The Claude Code plugin bundles the six skills. `/aikata:manage-docs`,
+The Claude Code plugin bundles the seven skills. `/aikata:manage-docs`,
 `/aikata:refresh-docs`, and `/aikata:migrate-structure` appear in the `/`
 menu; `track-context`, `model-feature`, and `adr-inventory` load
 automatically when relevant (ADR 0055).
@@ -292,7 +303,7 @@ tag (it never advances), so moving to a newer release means
 `codex plugin marketplace remove aikata` then re-adding with the new
 `--ref` (see "Reinstalling" above).
 
-The plugin is a thin wrapper over the CLI: all six skills, each with its
+The plugin is a thin wrapper over the CLI: all seven skills, each with its
 own `agents/openai.yaml` UI metadata, no MCP server, and no app
 integration. On Codex the skills are model-invoked.
 The release also ships `aikata-codex-plugin.tar.gz` for offline use.

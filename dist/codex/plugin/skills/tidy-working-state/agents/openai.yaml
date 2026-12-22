@@ -1,0 +1,6 @@
+interface:
+  display_name: "tidy-working-state (aikata)"
+  short_description: "Bring an overgrown docs/tasks/current.md back to what the next session needs, moving durable facts to their owning documents"
+  default_prompt: "Use $tidy-working-state to tidy docs/tasks/current.md: check aikata doctor --json, sort each section into keep, move or remove with evidence, show the diff, and apply nothing without approval."
+policy:
+  allow_implicit_invocation: true
