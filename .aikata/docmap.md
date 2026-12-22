@@ -79,7 +79,7 @@ _generated: 2026-12-22_
 │   │   ├── open-questions.md — Open Questions · draft · 2026-09-07 · (external)
 │   │   └── v0.9-core-concept-stabilization.md — v0.9.0 Core-Concept Stabilization · draft · 2026-05-31 · (external)
 │   ├── memory/
-│   │   ├── README.md — `docs/memory/` — Long-term Agent Memory · draft · 2026-05-21
+│   │   ├── README.md — `docs/memory/` — Long-term Agent Memory · draft · 2026-12-22
 │   │   ├── feedback.md — Memory — `feedback` · draft · 2026-05-28
 │   │   ├── project.md — Memory — `project` · draft · 2026-12-22
 │   │   ├── reference.md — Memory — `reference` · draft · 2026-05-21
@@ -97,7 +97,7 @@ _generated: 2026-12-22_
 │   ├── layout.md — Recommended Layout — the aikata structure on one page · draft · 2026-12-22 · (external)
 │   ├── roadmap-archive.md — ROADMAP archive — released milestones (Phase 1 – v0.15.2) · draft · 2026-11-18 · (external)
 │   └── troubleshooting.md — Troubleshooting · draft · 2026-05-23
-├── AGENTS.md — Agent Instructions for aikata Development · draft · 2026-05-31
+├── AGENTS.md — Agent Instructions for aikata Development · draft · 2026-12-22
 ├── ARCHITECTURE.md — ARCHITECTURE — How · draft · 2026-12-22
 ├── CHANGELOG.md — Changelog · draft · 2026-12-22
 ├── CONTRIBUTING.md — Contributing to aikata · draft · 2026-12-22 · (external)

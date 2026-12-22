@@ -18,6 +18,12 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+### Changed
+
+- The memory `README.md` template no longer says "Distill". It asks for
+  the conclusion and a pointer to where the detail lives (an ADR, a PR, a
+  commit, or a date), so a memory entry leads back to the original record.
+
 ### Fixed
 
 - `aikata sync`, `fill`, `generate`, `init --force` and `enable` replace a
