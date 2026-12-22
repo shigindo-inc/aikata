@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.4.0
-updated: 2026-12-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -76,6 +76,7 @@ binding decisions are in [`docs/adr/`](./docs/adr/); shipped changes in
 | v0.18.0 | 2026-12-21 | `sync` without date-only conflicts; declared git workflow mode |
 | v0.18.1 | 2026-12-21 | Lines added inside the `.gitignore` block are kept |
 | v0.19.0 | 2026-12-22 | `sync` merges line by line; `generate` keeps files it did not write |
+| v0.20.0 | 2026-12-22 | Project files replaced whole; `tidy-working-state` skill |
 
 ---
 
