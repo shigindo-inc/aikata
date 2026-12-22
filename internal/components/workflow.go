@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
@@ -164,7 +165,7 @@ func (workflowComponent) Add(ctx AddContext) error {
 		if err := os.MkdirAll(filepath.Dir(guideFile), 0o755); err != nil {
 			return fmt.Errorf("components: workflow: mkdir %s: %w", filepath.Dir(guideFile), err)
 		}
-		if err := os.WriteFile(guideFile, []byte(rendered), 0o644); err != nil {
+		if err := atomicfile.Write(ctx.TargetDir, guideFile, []byte(rendered), 0o644); err != nil {
 			return fmt.Errorf("components: workflow: write %s: %w", guideFile, err)
 		}
 		if _, werr := fmt.Fprintf(stdout(ctx), "wrote %s\n", guideRel); werr != nil {
@@ -340,7 +341,7 @@ func injectWorkflowPointer(targetDir, guideRel, lang string) error {
 		out += "\n"
 	}
 	out += "\n" + section
-	if err := os.WriteFile(path, []byte(out), 0o644); err != nil {
+	if err := atomicfile.Write(targetDir, path, []byte(out), 0o644); err != nil {
 		return fmt.Errorf("components: workflow: write AGENTS.md: %w", err)
 	}
 	return nil

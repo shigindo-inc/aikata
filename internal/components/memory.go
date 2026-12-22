@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
 
@@ -159,7 +160,7 @@ func WriteIfMissing(targetDir string, rendered map[string]string) (written, skip
 		if mkErr := os.MkdirAll(filepath.Dir(full), 0o755); mkErr != nil {
 			return written, skipped, fmt.Errorf("components: mkdir %s: %w", filepath.Dir(full), mkErr)
 		}
-		if wErr := os.WriteFile(full, []byte(content), 0o644); wErr != nil {
+		if wErr := atomicfile.Write(targetDir, full, []byte(content), 0o644); wErr != nil {
 			return written, skipped, fmt.Errorf("components: write %s: %w", full, wErr)
 		}
 		written++

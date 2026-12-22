@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -154,7 +156,7 @@ func SaveManifest(root string, m Manifest) error {
 	if err != nil {
 		return err
 	}
-	if err := writeAtomic(path, body, 0o644); err != nil {
+	if err := atomicfile.Write(root, path, body, 0o644); err != nil {
 		return fmt.Errorf("config: write manifest.yaml: %w", err)
 	}
 	return nil

@@ -50,6 +50,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/components"
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/managed"
@@ -218,7 +219,7 @@ func applyManagedAppend(root string, rendered map[string]string) (written, skipp
 		if mkErr := os.MkdirAll(filepath.Dir(full), 0o755); mkErr != nil {
 			return nil, nil, nil, fmt.Errorf("fill: mkdir %s: %w", filepath.Dir(full), mkErr)
 		}
-		if wErr := os.WriteFile(full, out.Content, 0o644); wErr != nil {
+		if wErr := atomicfile.Write(root, full, out.Content, 0o644); wErr != nil {
 			return nil, nil, nil, fmt.Errorf("fill: write %s: %w", path, wErr)
 		}
 		written = append(written, path)
