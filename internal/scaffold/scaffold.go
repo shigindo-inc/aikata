@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/components"
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/managed"
@@ -538,7 +539,7 @@ func writeAll(w io.Writer, targetDir string, rendered map[string]string) error {
 		if werr != nil {
 			return fmt.Errorf("scaffold: prepare %s: %w", full, werr)
 		}
-		if err := os.WriteFile(full, body.Content, 0o644); err != nil {
+		if err := atomicfile.Write(targetDir, full, body.Content, 0o644); err != nil {
 			return fmt.Errorf("scaffold: write %s: %w", full, err)
 		}
 		if len(body.Moved) > 0 {

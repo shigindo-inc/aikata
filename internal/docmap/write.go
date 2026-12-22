@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/config"
 )
 
@@ -50,34 +51,9 @@ func Generate(opts Options) error {
 		if err == nil && bytes.Equal(existing, body) {
 			continue
 		}
-		if err := writeAtomic(path, body, 0o644); err != nil {
+		if err := atomicfile.Write(opts.TargetDir, path, body, 0o644); err != nil {
 			return fmt.Errorf("docmap: write %s: %w", r.file, err)
 		}
 	}
 	return nil
-}
-
-// writeAtomic writes body to path via a temp file + rename so the
-// destination never sees a partial write. It mirrors
-// internal/config.writeAtomic, kept local so docmap does not depend on
-// an unexported config helper.
-func writeAtomic(path string, body []byte, perm os.FileMode) error {
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".aikata-docmap-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	defer func() { _ = os.Remove(tmpPath) }()
-	if _, err := tmp.Write(body); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmpPath, perm); err != nil {
-		return err
-	}
-	return os.Rename(tmpPath, path)
 }

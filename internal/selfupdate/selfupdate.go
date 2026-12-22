@@ -18,10 +18,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/release"
 )
 
@@ -177,42 +179,21 @@ func extractBinary(archivePath string) ([]byte, error) {
 	return nil, fmt.Errorf("archive %s does not contain %q", filepath.Base(archivePath), binaryName)
 }
 
-// replaceExecutable atomically replaces the file at exePath with
-// content. It writes a temp file in the same directory (so os.Rename is
-// a same-filesystem atomic move), sets it executable, and renames it
-// over exePath. On POSIX, replacing a running binary this way is safe:
-// the live process keeps the old inode. Any failure removes the temp
-// file so nothing is left behind; a permission error is wrapped as
-// ErrPermission.
+// replaceExecutable replaces the file at exePath with content through
+// atomicfile, so a failure leaves the old binary in place. On POSIX,
+// replacing a running binary this way is safe: the live process keeps the
+// old inode. The file keeps its permission bits, which are executable
+// because it is running. A permission error is wrapped as ErrPermission.
 func replaceExecutable(exePath string, content []byte) error {
-	dir := filepath.Dir(exePath)
-	tmp, err := os.CreateTemp(dir, ".aikata-update-*")
+	// The binary is replaced where it really lives, so a link to it (as a
+	// package manager installs) keeps working.
+	binary, err := filepath.EvalSymlinks(exePath)
 	if err != nil {
-		if os.IsPermission(err) {
-			return fmt.Errorf("%w: cannot write to %s", ErrPermission, dir)
-		}
-		return fmt.Errorf("selfupdate: create temp in %s: %w", dir, err)
+		return fmt.Errorf("selfupdate: locate %s: %w", exePath, err)
 	}
-	tmpPath := tmp.Name()
-	cleanup := func() { _ = os.Remove(tmpPath) }
-
-	if _, err := tmp.Write(content); err != nil {
-		_ = tmp.Close()
-		cleanup()
-		return fmt.Errorf("selfupdate: write new binary: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		cleanup()
-		return fmt.Errorf("selfupdate: close new binary: %w", err)
-	}
-	if err := os.Chmod(tmpPath, 0o755); err != nil {
-		cleanup()
-		return fmt.Errorf("selfupdate: chmod new binary: %w", err)
-	}
-	if err := os.Rename(tmpPath, exePath); err != nil {
-		cleanup()
-		if os.IsPermission(err) {
-			return fmt.Errorf("%w: cannot replace %s", ErrPermission, exePath)
+	if err := atomicfile.Write(filepath.Dir(binary), binary, content, 0o755); err != nil {
+		if errors.Is(err, fs.ErrPermission) {
+			return fmt.Errorf("%w: cannot replace %s: %v", ErrPermission, exePath, err)
 		}
 		return fmt.Errorf("selfupdate: replace %s: %w", exePath, err)
 	}
