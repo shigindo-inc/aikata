@@ -138,7 +138,7 @@ less install.sh
 sh install.sh
 ```
 
-### From source — `go install` (requires Go 1.24+)
+### From source — `go install` (requires Go 1.27+)
 
 ```bash
 go install github.com/shigindo-inc/aikata/cmd/aikata@latest

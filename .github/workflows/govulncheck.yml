@@ -1,0 +1,39 @@
+# Report known vulnerabilities in the Go code that aikata calls, including
+# the standard library.
+#
+# This is not part of `ci gate`: a new advisory would block pull requests
+# that have nothing to do with it. The weekly run finds advisories that
+# appear while the code does not change.
+name: govulncheck
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  pull_request:
+    branches: [main]
+    paths:
+      - go.mod
+      - go.sum
+      - .github/workflows/govulncheck.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.27"
+          check-latest: true
+          cache: true
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
