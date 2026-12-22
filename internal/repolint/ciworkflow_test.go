@@ -16,28 +16,88 @@ import (
 // need: each job's `needs`, its job-level `env`, and its steps.
 type workflow struct {
 	Jobs map[string]struct {
+		Strategy struct {
+			Matrix struct {
+				Go []string `yaml:"go"`
+			} `yaml:"matrix"`
+		} `yaml:"strategy"`
 		Needs []string          `yaml:"needs"`
 		Env   map[string]string `yaml:"env"`
 		Steps []struct {
 			Name string            `yaml:"name"`
 			Env  map[string]string `yaml:"env"`
+			With map[string]string `yaml:"with"`
 			Run  string            `yaml:"run"`
 		} `yaml:"steps"`
 	} `yaml:"jobs"`
 }
 
-// loadCI parses .github/workflows/ci.yml.
 func loadCI(t *testing.T) workflow {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(repoRoot(t), ".github", "workflows", "ci.yml"))
+	return loadWorkflow(t, "ci.yml")
+}
+
+func loadWorkflow(t *testing.T, name string) workflow {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(repoRoot(t), ".github", "workflows", name))
 	if err != nil {
-		t.Fatalf("read ci.yml: %v", err)
+		t.Fatalf("read %s: %v", name, err)
 	}
 	var wf workflow
 	if err := yaml.Unmarshal(raw, &wf); err != nil {
-		t.Fatalf("parse ci.yml: %v", err)
+		t.Fatalf("parse %s: %v", name, err)
 	}
 	return wf
+}
+
+// TestGoVersionIsTheSameEverywhere: the minimum in go.mod must be the version
+// that CI tests, that releases are built with, and that govulncheck scans.
+func TestGoVersionIsTheSameEverywhere(t *testing.T) {
+	mod, err := os.ReadFile(filepath.Join(repoRoot(t), "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?m)^go (\d+\.\d+)`).FindStringSubmatch(string(mod))
+	if m == nil {
+		t.Fatal("go.mod has no go directive")
+	}
+	want := m[1]
+
+	if got := loadCI(t).Jobs["test"].Strategy.Matrix.Go; len(got) != 1 || got[0] != want {
+		t.Errorf("ci.yml tests Go %v, go.mod says %s", got, want)
+	}
+	for file, job := range map[string]string{"release.yml": "goreleaser", "govulncheck.yml": "govulncheck"} {
+		found := false
+		for _, step := range loadWorkflow(t, file).Jobs[job].Steps {
+			if v, ok := step.With["go-version"]; ok {
+				found = true
+				if v != want {
+					t.Errorf("%s uses Go %s, go.mod says %s", file, v, want)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: job %s sets no go-version", file, job)
+		}
+	}
+}
+
+// TestReleaseTestsBeforePublishing: a tag can point at a commit whose CI run
+// failed or never ran, so the release job must test it itself.
+func TestReleaseTestsBeforePublishing(t *testing.T) {
+	tested := false
+	for _, step := range loadWorkflow(t, "release.yml").Jobs["goreleaser"].Steps {
+		if strings.Contains(step.Run, "go test") {
+			tested = true
+		}
+		if strings.HasPrefix(step.With["args"], "release") {
+			if !tested {
+				t.Error("release.yml publishes before it runs the tests")
+			}
+			return
+		}
+	}
+	t.Error("release.yml has no goreleaser release step")
 }
 
 var changelogVersion = regexp.MustCompile(`(?m)^## \[(\d+\.\d+\.\d+)\]`)

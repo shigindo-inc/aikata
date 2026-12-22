@@ -8,7 +8,8 @@
 #   make run      — go run aikata (pass flags via ARGS="--help")
 #   make clean    — remove build artifacts
 #   make tidy     — go mod tidy
-#   make verify   — full pre-commit gate: tidy + test + lint + build
+#   make self-check — run doctor and generate on this repository, as CI does
+#   make verify   — full pre-commit gate: tidy + test + lint + build + self-check
 
 BINARY  := aikata
 PKG     := github.com/shigindo-inc/aikata
@@ -48,5 +49,12 @@ tidy:
 update-golden:
 	go test ./internal/scaffold/... -run TestGolden_ -update
 
+# The diff is against the index: stage the generated files to pass.
+.PHONY: self-check
+self-check: build
+	./$(BINARY) doctor --all-markdown --strict
+	./$(BINARY) generate
+	git diff --exit-code -- CLAUDE.md .cursor/rules/main.mdc
+
 .PHONY: verify
-verify: tidy test lint build
+verify: tidy test lint build self-check

@@ -22,7 +22,7 @@ prerequisite decisions are captured here.
 
 ## 1. Implementation Language
 
-**Decision**: Go 1.24+.
+**Decision**: Go 1.27+.
 
 **Rationale**:
 
@@ -38,12 +38,12 @@ prerequisite decisions are captured here.
 TypeScript (Node dependency hurts the "lightweight" story), shell
 (insufficient for templated generation).
 
-**Minimum version**: Go 1.24+. Raised from 1.21 because the macOS 26
-dynamic loader rejects Mach-O binaries with no `LC_UUID` load command, and
-the Go linker only began emitting one in 1.24 — under older toolchains every
-externally linked binary (anything reaching `net`, `crypto/x509`, or
-`os/user`) aborts at startup. The original 1.21 requirements, mature
-`embed.FS` and `slog`, are unaffected.
+**Minimum version**: Go 1.27+. `go.mod`, CI, and the release workflow use
+the same version, so the declared minimum is the version that is tested.
+Released binaries contain the Go standard library, so this version must be
+one that still gets security fixes: Go supports the two newest releases.
+Never go below 1.24, whose linker is the first to emit the `LC_UUID` load
+command that macOS 26 requires.
 
 ---
 
@@ -603,7 +603,9 @@ Contributors never push tags directly.
 
 ### 8.3 CI
 
-- GitHub Actions matrix: macOS, Linux, Windows × Go 1.24 (Phase 2 task).
+- GitHub Actions matrix: macOS, Linux, Windows × Go 1.27.
+- `govulncheck` runs weekly and when the dependencies change.
+- The release workflow runs the tests before it publishes.
 
 ---
 

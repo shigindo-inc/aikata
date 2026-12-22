@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-05-31
+updated: 2026-12-22
 audience: [human, agent]
 memory_type: project
 ---
@@ -72,6 +72,9 @@ stakeholders, and current "north stars." See
   `macos-latest` CI runner. Released binaries were never affected —
   goreleaser cross-compiles with `CGO_ENABLED=0`, which links
   internally and records `minos 11.0`.
+- [2026-12-22] **Language floor raised to Go 1.27+**, superseding the 1.24
+  anchor above. Go 1.24 no longer gets security fixes, and v0.18.1 was
+  released with it. Raise the floor again before Go 1.27 loses support.
 
 ## Active deferrals
 

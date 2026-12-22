@@ -1,3 +1,11 @@
+---
+project: samplekata
+status: draft
+version: 0.0.1
+updated: 2026-05-21
+audience: [human, agent]
+---
+
 # samplekata
 
 > One-line description of samplekata goes here.
