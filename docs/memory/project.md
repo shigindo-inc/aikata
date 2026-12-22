@@ -71,7 +71,7 @@ stakeholders, and current "north stars." See
   1.24, so every externally linked test binary aborted on the
   `macos-latest` CI runner. Released binaries were never affected —
   goreleaser cross-compiles with `CGO_ENABLED=0`, which links
-  internally and records `minos 11.0`.
+  internally and records `minos 11.0`. **(superseded 2026-12-22: raised to Go 1.27, because Go 1.24 no longer gets security fixes; see CHANGELOG and [#221](https://github.com/shigindo-inc/aikata/pull/221).)**
 - [2026-12-22] **Language floor raised to Go 1.27+**, superseding the 1.24
   anchor above. Go 1.24 no longer gets security fixes, and v0.18.1 was
   released with it. Raise the floor again before Go 1.27 loses support.

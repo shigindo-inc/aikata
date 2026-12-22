@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-05-21
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -89,9 +89,11 @@ collaboration. See ADR 0004 §Context.
 
 ## What this is **not**
 
-- **Not a chat log.** Do not paste session transcripts here. Distill.
-- **Not a TODO list or task archive.** Use `docs/tasks/current.md`
-  (planned v0.1) only for short-lived in-flight work state.
+- **Not a chat log.** Do not paste session transcripts here. Record the
+  conclusion, and point to where the detail lives (an ADR, a PR, a commit,
+  or a date), so the entry leads back to the original record.
+- **Not a TODO list or task archive.** Use `docs/tasks/current.md`, in
+  projects that have one, only for short-lived in-flight work state.
 - **Not a substitute for ADRs.** Architectural decisions still go to
   `docs/adr/`. Memory captures preferences, not decisions.
 - **Not present in user projects by default.** This directory is

@@ -34,6 +34,9 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Changed
 
+- The memory `README.md` template no longer says "Distill". It asks for
+  the conclusion and a pointer to where the detail lives (an ADR, a PR, a
+  commit, or a date), so a memory entry leads back to the original record.
 - **BREAKING**: `aikata sync` converts `.aikata/manifest.yaml` to version 2,
   which aikata v0.18 and older cannot read. Everyone who works on the project,
   and its CI, needs the new version. Until the conversion, `aikata enable`
