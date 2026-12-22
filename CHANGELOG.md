@@ -18,6 +18,18 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-22
+
+**`aikata sync` merges line by line.** When you and a template changed
+different lines of a file, the file gets both changes. Conflict markers go
+only around lines that both changed. The first `sync` converts
+`.aikata/manifest.yaml` to a format that v0.18 and older cannot read, so
+update aikata wherever the project is synced, CI included. That first run can
+still show a file you edited as one whole conflict.
+
+`aikata generate` no longer replaces a `CLAUDE.md` that it did not write, and
+release binaries are built with Go 1.27.
+
 ### Added
 
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
