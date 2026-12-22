@@ -18,6 +18,24 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+### Changed
+
+- The memory `README.md` template no longer says "Distill". It asks for
+  the conclusion and a pointer to where the detail lives (an ADR, a PR, a
+  commit, or a date), so a memory entry leads back to the original record.
+
+## [0.19.0] - 2026-12-22
+
+**`aikata sync` merges line by line.** When you and a template changed
+different lines of a file, the file gets both changes. Conflict markers go
+only around lines that both changed. The first `sync` converts
+`.aikata/manifest.yaml` to a format that v0.18 and older cannot read, so
+update aikata wherever the project is synced, CI included. That first run can
+still show a file you edited as one whole conflict.
+
+`aikata generate` no longer replaces a `CLAUDE.md` that it did not write, and
+release binaries are built with Go 1.27.
+
 ### Added
 
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
@@ -34,9 +52,6 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Changed
 
-- The memory `README.md` template no longer says "Distill". It asks for
-  the conclusion and a pointer to where the detail lives (an ADR, a PR, a
-  commit, or a date), so a memory entry leads back to the original record.
 - **BREAKING**: `aikata sync` converts `.aikata/manifest.yaml` to version 2,
   which aikata v0.18 and older cannot read. Everyone who works on the project,
   and its CI, needs the new version. Until the conversion, `aikata enable`
