@@ -18,6 +18,16 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-22
+
+**aikata replaces a project file whole.** `sync`, `fill`, `generate`,
+`init --force` and `enable` write a temporary file and rename it into place,
+so a crash or Ctrl-C can no longer leave a document empty or cut short. They
+also refuse to write through a symbolic link that leads outside the project.
+
+The new `tidy-working-state` skill turns a `docs/tasks/current.md` that has
+grown into a log back into working state, writing only what you approve.
+
 ### Added
 
 - New skill `tidy-working-state`. When `docs/tasks/current.md` has grown
