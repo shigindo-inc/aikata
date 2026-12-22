@@ -18,6 +18,31 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ## [Unreleased]
 
+### Fixed
+
+- `aikata sync`, `fill`, `generate`, `init --force` and `enable` replace a
+  file whole: they write a temporary file next to it and rename it into
+  place. Before, they truncated the file and then wrote it, so a crash or
+  Ctrl-C in between could leave a document empty or cut short. A file keeps
+  its permissions, and a symbolic link still points to the same file.
+- aikata refuses to write a project file whose real location, after its
+  symbolic links are followed, is outside the project. Before, a link in a
+  cloned repository (for example `.aikata/manifest.yaml` or `AGENTS.md`
+  pointing at a file in your home directory) made `sync` or `fill` overwrite
+  that file.
+
+## [0.19.0] - 2026-12-22
+
+**`aikata sync` merges line by line.** When you and a template changed
+different lines of a file, the file gets both changes. Conflict markers go
+only around lines that both changed. The first `sync` converts
+`.aikata/manifest.yaml` to a format that v0.18 and older cannot read, so
+update aikata wherever the project is synced, CI included. That first run can
+still show a file you edited as one whole conflict.
+
+`aikata generate` no longer replaces a `CLAUDE.md` that it did not write, and
+release binaries are built with Go 1.27.
+
 ### Added
 
 - `aikata doctor` warns when `docs/tasks/current.md` was last updated more
@@ -70,16 +95,6 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
 
 ### Fixed
 
-- `aikata sync`, `fill`, `generate`, `init --force` and `enable` replace a
-  file whole: they write a temporary file next to it and rename it into
-  place. Before, they truncated the file and then wrote it, so a crash or
-  Ctrl-C in between could leave a document empty or cut short. A file keeps
-  its permissions, and a symbolic link still points to the same file.
-- aikata refuses to write a project file whose real location, after its
-  symbolic links are followed, is outside the project. Before, a link in a
-  cloned repository (for example `.aikata/manifest.yaml` or `AGENTS.md`
-  pointing at a file in your home directory) made `sync` or `fill` overwrite
-  that file.
 - `aikata doctor` no longer reports an error right after
   `aikata init --scope minimal`. The `README.md` of that scope had no
   frontmatter.
