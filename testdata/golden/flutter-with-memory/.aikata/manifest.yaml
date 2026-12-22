@@ -618,7 +618,9 @@ files:
 
             ## What this is **not**
 
-            - **Not a chat log.** Do not paste session transcripts. Distill.
+            - **Not a chat log.** Do not paste session transcripts. Record the
+              conclusion, and point to where the detail lives (an ADR, a PR, a commit,
+              or a date), so the entry leads back to the original record.
             - **Not a TODO list or task archive.** Use `docs/tasks/current.md` only
               for short-lived in-flight work state.
             - **Not a substitute for ADRs.** Architectural decisions go to

@@ -26,6 +26,25 @@ see [AGENTS.md](./AGENTS.md) for the project-specific rules.
   `track-context` hands over to it when `aikata doctor` warns about the
   file ([ADR 0062](./docs/adr/0062-tidy-the-working-state-with-a-skill.md)).
 
+### Changed
+
+- The memory `README.md` template no longer says "Distill". It asks for
+  the conclusion and a pointer to where the detail lives (an ADR, a PR, a
+  commit, or a date), so a memory entry leads back to the original record.
+
+### Fixed
+
+- `aikata sync`, `fill`, `generate`, `init --force` and `enable` replace a
+  file whole: they write a temporary file next to it and rename it into
+  place. Before, they truncated the file and then wrote it, so a crash or
+  Ctrl-C in between could leave a document empty or cut short. A file keeps
+  its permissions, and a symbolic link still points to the same file.
+- aikata refuses to write a project file whose real location, after its
+  symbolic links are followed, is outside the project. Before, a link in a
+  cloned repository (for example `.aikata/manifest.yaml` or `AGENTS.md`
+  pointing at a file in your home directory) made `sync` or `fill` overwrite
+  that file.
+
 ## [0.19.0] - 2026-12-22
 
 **`aikata sync` merges line by line.** When you and a template changed

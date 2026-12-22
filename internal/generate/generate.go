@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/templates"
 )
@@ -140,7 +141,7 @@ func writeAll(targetDir string, rendered map[string]string) error {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return fmt.Errorf("generate: mkdir %s: %w", filepath.Dir(full), err)
 		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		if err := atomicfile.Write(targetDir, full, []byte(content), 0o644); err != nil {
 			return fmt.Errorf("generate: write %s: %w", full, err)
 		}
 	}

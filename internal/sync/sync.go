@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/config"
 	"github.com/shigindo-inc/aikata/internal/glob"
 	"github.com/shigindo-inc/aikata/internal/managed"
@@ -390,7 +391,7 @@ func Run(opts Options) (RunResult, error) {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return result, fmt.Errorf("sync: mkdir %s: %w", filepath.Dir(full), err)
 		}
-		if err := os.WriteFile(full, body, 0o644); err != nil {
+		if err := atomicfile.Write(opts.Root, full, body, 0o644); err != nil {
 			return result, fmt.Errorf("sync: write %s: %w", full, err)
 		}
 	}

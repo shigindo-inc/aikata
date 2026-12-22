@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 )
 
 // Save persists cfg to the primary config path under root. The write
@@ -21,7 +23,7 @@ func Save(root string, cfg AikataYaml) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("config: save: mkdir %s: %w", filepath.Dir(path), err)
 	}
-	if err := writeAtomic(path, body, 0o644); err != nil {
+	if err := atomicfile.Write(root, path, body, 0o644); err != nil {
 		return fmt.Errorf("config: save: write %s: %w", path, err)
 	}
 	return nil

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shigindo-inc/aikata/internal/adr"
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
 	"github.com/shigindo-inc/aikata/internal/docmap"
 )
 
@@ -68,14 +69,14 @@ func Fix(opts Options, issues []Issue) (FixResult, error) {
 		var err error
 		switch {
 		case iss.Code == "frontmatter.missing":
-			changed, err = fixMissingFrontmatter(full, today)
+			changed, err = fixMissingFrontmatter(opts.TargetDir, full, today)
 		case strings.HasPrefix(iss.Code, "frontmatter.missing-key."):
 			key := strings.TrimPrefix(iss.Code, "frontmatter.missing-key.")
-			changed, err = fixMissingKey(full, key, today)
+			changed, err = fixMissingKey(opts.TargetDir, full, key, today)
 		case iss.Code == "docmap.missing" || iss.Code == "docmap.stale":
 			changed, err = fixDocMap(opts.TargetDir)
 		case iss.Code == "adr.decision-in-frontmatter":
-			changed, err = fixADRDecisionInFrontmatter(full)
+			changed, err = fixADRDecisionInFrontmatter(opts.TargetDir, full)
 		default:
 			res.Skipped++
 			continue
@@ -148,7 +149,7 @@ func fixDocMap(targetDir string) (bool, error) {
 	return true, nil
 }
 
-func fixMissingFrontmatter(path, today string) (bool, error) {
+func fixMissingFrontmatter(root, path, today string) (bool, error) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -159,10 +160,10 @@ func fixMissingFrontmatter(path, today string) (bool, error) {
 		return false, nil
 	}
 	out := defaultFrontmatter(today) + string(body)
-	return true, writeFileAtomic(path, []byte(out))
+	return true, atomicfile.Write(root, path, []byte(out), 0o644)
 }
 
-func fixMissingKey(path, key, today string) (bool, error) {
+func fixMissingKey(root, path, key, today string) (bool, error) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -194,7 +195,7 @@ func fixMissingKey(path, key, today string) (bool, error) {
 	}
 	insert := key + ": " + placeholderForKey(key, today) + "\n"
 	out := text[:absClose] + insert + text[absClose:]
-	return true, writeFileAtomic(path, []byte(out))
+	return true, atomicfile.Write(root, path, []byte(out), 0o644)
 }
 
 // lifecycleStable replaces a decision word in ADR frontmatter. The
@@ -206,7 +207,7 @@ const lifecycleStable = "stable"
 // ADR without a body status line gets one carrying the old value. A file
 // whose frontmatter and status line disagree is left alone; doctor
 // reports it as adr.status-conflict for a person to settle.
-func fixADRDecisionInFrontmatter(path string) (bool, error) {
+func fixADRDecisionInFrontmatter(root, path string) (bool, error) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -231,7 +232,7 @@ func fixADRDecisionInFrontmatter(path string) (bool, error) {
 	if !hasLine {
 		lines = insertStatusLine(lines, fmValue)
 	}
-	return true, writeFileAtomic(path, []byte(strings.Join(lines, "\n")))
+	return true, atomicfile.Write(root, path, []byte(strings.Join(lines, "\n")), 0o644)
 }
 
 // insertStatusLine adds `- **Status**: value` as its own paragraph after
@@ -294,32 +295,4 @@ func blockHasKey(block, key string) bool {
 		}
 	}
 	return false
-}
-
-func writeFileAtomic(path string, b []byte) error {
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".aikata-doctor-fix-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	defer func() {
-		// If rename succeeded the file no longer exists; ignore that.
-		_ = os.Remove(tmpPath)
-	}()
-	if _, err := tmp.Write(b); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	mode := os.FileMode(0o644)
-	if stat, err := os.Stat(path); err == nil {
-		mode = stat.Mode().Perm()
-	}
-	if err := os.Chmod(tmpPath, mode); err != nil {
-		return err
-	}
-	return os.Rename(tmpPath, path)
 }

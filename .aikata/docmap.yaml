@@ -5,7 +5,7 @@ docs:
       title: Agent Instructions for aikata Development
       summary: '**You are reading the canonical source** for agent behavior in this repository. Tool-specific files (`CLAUDE.md`, `.cursor/rules/`, …), when present, are **generated** from this file. If they disagree, this file wins. See [ADR 0002](./docs/adr/0002-agents-md-as-canonical.md).'
       status: draft
-      updated: "2026-05-31"
+      updated: "2026-12-22"
       managed: true
       links:
         - ARCHITECTURE.md
@@ -862,7 +862,7 @@ docs:
       title: '`docs/memory/` — Long-term Agent Memory'
       summary: This directory holds **long-term memory** for agents collaborating on this repository. It is the third class of agent-facing artifact, distinct from rules and short-term working state.
       status: draft
-      updated: "2026-05-21"
+      updated: "2026-12-22"
       managed: true
       links:
         - AGENTS.md

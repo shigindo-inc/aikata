@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/shigindo-inc/aikata/internal/atomicfile"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -116,7 +118,7 @@ func loadMigration(root string, persist bool) (AikataYaml, bool, error) {
 		if err != nil {
 			return cfg, true, err
 		}
-		if err := writeAtomic(path, upgraded, 0o644); err != nil {
+		if err := atomicfile.Write(root, path, upgraded, 0o644); err != nil {
 			return cfg, true, fmt.Errorf("config: persist migrated aikata.yaml: %w", err)
 		}
 	}

@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-05-31
+updated: 2026-12-22
 audience: agent
 ---
 
@@ -50,9 +50,9 @@ Read in this order:
 6. [`docs/memory/`](./docs/memory/) — long-term memory (user
    preferences, project context, references). Read at least
    [`feedback.md`](./docs/memory/feedback.md) before non-trivial work.
-7. `docs/tasks/current.md` — short-term working state _(not yet present;
-   introduced with the standard preset in v0.1. Until then, surface
-   in-flight work via PR descriptions and commit messages)_.
+7. `docs/tasks/current.md` — short-term working state. _This repository
+   does not keep one; surface in-flight work via PR descriptions and
+   commit messages._
 
 For the design rationale behind any specific decision, consult the
 matching ADR under [`docs/adr/`](./docs/adr/).
@@ -84,10 +84,10 @@ These are not negotiable. Violating any of them blocks a PR.
 1. **Read before editing.** Before non-trivial changes, ground
    yourself in [SPEC.md](./SPEC.md), [ARCHITECTURE.md](./ARCHITECTURE.md),
    and the relevant ADR under [`docs/adr/`](./docs/adr/).
-2. **Update `docs/tasks/current.md`** when you start and finish work,
-   **once that file exists** (it is introduced by the standard preset in
-   v0.1). Until then, the PR description and the commit log serve as the
-   working-memory of record — keep them current as you progress.
+2. **Keep the working state current** when you start and finish work.
+   This repository has no `docs/tasks/current.md` (projects created with
+   the standard preset do); the PR description and the commit log serve
+   as the working-memory of record — keep them current as you progress.
 3. **Never commit secrets.** Reference `.env.example` instead. `.env`
    itself is gitignored.
 4. **Add tests for new code.** No exceptions in `internal/scaffold`,
@@ -126,7 +126,8 @@ Three slots, three lifetimes. **Do not blur them.**
   facts and preferences accumulated over time. Append entries with a
   `[YYYY-MM-DD]` prefix; supersede in place, do not delete. See
   [ADR 0004](./docs/adr/0004-long-term-memory-slot.md).
-- **Working state** (`docs/tasks/current.md`, planned v0.1): short-lived
+- **Working state** (`docs/tasks/current.md` in projects that have one;
+  here, the PR description and commit log): short-lived
   in-flight task state. Rewrite freely; do not treat it as a backlog or
   task archive.
 - **Decision anchors** ([`docs/adr/`](./docs/adr/)): durable design
@@ -193,6 +194,7 @@ In order of preference:
   focused on **how to operate** in this repo, not on requirements or
   design.
 - Not the place for Claude-specific or Cursor-specific tips. Those
-  belong under `templates/ai_tools/<tool>/extensions/` (planned v0.1).
+  belong under `templates/ai_tools/<tool>/extensions/`, which does not
+  exist yet.
 - Not a stable API. Rules may evolve; treat this file as living
   documentation under the same review process as code.
