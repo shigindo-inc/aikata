@@ -2,7 +2,7 @@
 project: aikata
 status: draft
 version: 0.0.1
-updated: 2026-06-01
+updated: 2026-12-22
 audience: [human, agent]
 ---
 
@@ -26,7 +26,7 @@ the `internal/` Go packages or the document set under repo root and
 git clone https://github.com/shigindo-inc/aikata.git
 cd aikata
 
-# Run the test suite (Go 1.24+ required):
+# Run the test suite (Go 1.27+ required):
 go test ./...
 
 # Build and self-check the repo:
@@ -85,10 +85,11 @@ this is the canonical-locale policy in
    in-issue conversation is in another language.
 3. **Tests.** Add or update tests for code changes. New behaviour
    without a test will not merge unless explicitly waived.
-4. **`aikata doctor` clean.** Run it on the repo before pushing.
+4. **`make verify` clean.** Run it before pushing. It runs the tests, the
+   linter, `aikata doctor --all-markdown --strict`, and `aikata generate`.
 5. **CHANGELOG.** Add an entry under `[Unreleased]` describing the
    user-visible change.
-6. **CI green.** The 3-OS matrix (macOS / Linux / Windows × Go 1.24),
+6. **CI green.** The 3-OS matrix (macOS / Linux / Windows × Go 1.27),
    `golangci-lint`, and the install-script smoke job must all pass.
    Branch protection requires the aggregate `ci gate` job rather than the
    individual matrix checks — matrix check names embed the Go version, so

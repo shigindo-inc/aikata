@@ -81,7 +81,7 @@ _generated: 2026-12-22_
 │   ├── memory/
 │   │   ├── README.md — `docs/memory/` — Long-term Agent Memory · draft · 2026-05-21
 │   │   ├── feedback.md — Memory — `feedback` · draft · 2026-05-28
-│   │   ├── project.md — Memory — `project` · draft · 2026-05-31
+│   │   ├── project.md — Memory — `project` · draft · 2026-12-22
 │   │   ├── reference.md — Memory — `reference` · draft · 2026-05-21
 │   │   └── user.md — Memory — `user` · draft · 2026-05-21
 │   ├── plans/
@@ -93,14 +93,14 @@ _generated: 2026-12-22_
 │   ├── spec/
 │   │   └── task-scoped-document-retrieval.md — Task-scoped document retrieval and recurring questions · draft · 2026-11-27 · (external)
 │   ├── adoption.md — Adopting aikata in an existing repository · draft · 2026-12-22 · (external)
-│   ├── japanese-users.ja.md — Japanese Users · draft · 2026-05-28 · (external)
+│   ├── japanese-users.ja.md — Japanese Users · draft · 2026-12-22 · (external)
 │   ├── layout.md — Recommended Layout — the aikata structure on one page · draft · 2026-12-22 · (external)
 │   ├── roadmap-archive.md — ROADMAP archive — released milestones (Phase 1 – v0.15.2) · draft · 2026-11-18 · (external)
 │   └── troubleshooting.md — Troubleshooting · draft · 2026-05-23
 ├── AGENTS.md — Agent Instructions for aikata Development · draft · 2026-05-31
 ├── ARCHITECTURE.md — ARCHITECTURE — How · draft · 2026-12-22
 ├── CHANGELOG.md — Changelog · draft · 2026-12-22
-├── CONTRIBUTING.md — Contributing to aikata · draft · 2026-06-01 · (external)
+├── CONTRIBUTING.md — Contributing to aikata · draft · 2026-12-22 · (external)
 ├── GLOSSARY.md — Glossary · draft · 2026-12-21
 ├── README.md — aikata · draft · 2026-12-22
 ├── ROADMAP.md — ROADMAP · draft · 2026-12-21
