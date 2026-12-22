@@ -461,13 +461,13 @@ audience: [human, agent]   # `agent` only for AGENTS.md
 
 ### 6.3.1 Agent skill and plugin distribution
 
-- The first-party surface is **six capability-named skills** (ADR 0040,
+- The first-party surface is **seven capability-named skills** (ADR 0040,
   ADR 0041, ADR 0043). Three are started by the user: `manage-docs` (CLI
   invocation guidance), `refresh-docs` (bring a downstream repo up to the
   latest aikata), and `migrate-structure` (move documents into the
-  recommended layout). Three are `user-invocable: false` and fire from
+  recommended layout). Four are `user-invocable: false` and fire from
   their description: `track-context` (the in-repo context-maintenance
-  loop), `model-feature`, and `adr-inventory`. All ship from the single
+  loop), `model-feature`, `adr-inventory`, and `tidy-working-state`. All ship from the single
   `aikata` marketplace entry and plugin. The plugin has no commands,
   because a command hides a skill of the same name (ADR 0055).
 - `dist/universal-skill/<skill>/SKILL.md` is the **single canonical

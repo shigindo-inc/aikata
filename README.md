@@ -171,7 +171,9 @@ to a hand-off point just before implementation, writing into
 `aikata enable modeling`), and `adr-inventory` takes stock of a
 repository's ADRs from `aikata list adrs --json`, condenses the decisions
 that still hold, and proposes where the rules in `AGENTS.md` belong
-(ADR 0052). All ship together as the single `aikata`
+(ADR 0052), and `tidy-working-state` brings an overgrown
+`docs/tasks/current.md` back to what the next session needs, writing only
+what you approve (ADR 0062). All ship together as the single `aikata`
 plugin — there is no separate install per skill. Pick the surface your
 agent uses:
 
@@ -195,10 +197,11 @@ npx skills add https://github.com/shigindo-inc/aikata/tree/main/dist/universal-s
 Each is a thin wrapper over the aikata CLI — no MCP server, sub-agent, or
 app integration. In Claude Code, `/aikata:manage-docs`,
 `/aikata:refresh-docs`, and `/aikata:migrate-structure` start a skill
-directly; `track-context`, `model-feature`, and `adr-inventory` fire when
-their description matches and are not in the `/` menu (ADR 0055). In Codex the six skills are model-invoked as
+directly; `track-context`, `model-feature`, `adr-inventory`, and
+`tidy-working-state` fire when
+their description matches and are not in the `/` menu (ADR 0055). In Codex the seven skills are model-invoked as
 `$manage-docs` / `$track-context` / `$refresh-docs` / `$migrate-structure` /
-`$model-feature` / `$adr-inventory`.
+`$model-feature` / `$adr-inventory` / `$tidy-working-state`.
 The standalone and universal installs ship the same skill files.
 To **update**: Claude Code `/plugin marketplace update aikata`; Codex
 `codex plugin marketplace upgrade aikata && codex plugin add aikata@aikata`;
@@ -497,6 +500,7 @@ it writes nothing and tells you which path to resolve.
   - [0059 — List Every Instruction File Claude Code Loads](./docs/adr/0059-list-every-claude-code-instruction-file.md)
   - [0060 — Generate Replaces Only Its Own Files](./docs/adr/0060-generate-replaces-only-its-own-files.md)
   - [0061 — The Manifest Holds the Template Text](./docs/adr/0061-manifest-holds-the-template-text.md)
+  - [0062 — Tidy the Working State with a Skill](./docs/adr/0062-tidy-the-working-state-with-a-skill.md)
 
 ### AI-tool entry points
 

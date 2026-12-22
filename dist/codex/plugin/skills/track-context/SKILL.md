@@ -57,7 +57,9 @@ durable decisions in their owning documents:
 - **At completion** — final state and any handoff notes.
 
 `docs/tasks/current.md` is ephemeral and rewriteable; it is not a
-substitute for the durable slots below. If the file does not exist, do
+substitute for the durable slots below. When `aikata doctor` reports
+`current-task.too-long` or `updated.stale` for it, hand off to
+`tidy-working-state` before you add to it. If the file does not exist, do
 not create it unless the user asks (it is an opt-in standard-scope file).
 
 ## 3. Put new information in the right slot

@@ -8,10 +8,11 @@ audience: [human, agent]
 
 # aikata — Claude Code Plugin
 
-This directory holds the Claude Code plugin. It bundles **six** skills.
+This directory holds the Claude Code plugin. It bundles **seven** skills.
 `/aikata:manage-docs`, `/aikata:refresh-docs`, and
 `/aikata:migrate-structure` appear in the `/` menu. `track-context`,
-`model-feature`, and `adr-inventory` are `user-invocable: false` and load
+`model-feature`, `adr-inventory`, and `tidy-working-state` are
+`user-invocable: false` and load
 automatically when relevant. The plugin has no commands, because a command
 hides a skill of the same name (ADR 0055).
 
@@ -26,6 +27,7 @@ hides a skill of the same name (ADR 0055).
 | `skills/migrate-structure/SKILL.md` | mirrors `dist/universal-skill/migrate-structure/SKILL.md` | "Relocate off-structure docs into the recommended layout" |
 | `skills/model-feature/SKILL.md` | mirrors `dist/universal-skill/model-feature/SKILL.md` | "Design one feature, from use case to hand-off" |
 | `skills/adr-inventory/SKILL.md` | mirrors `dist/universal-skill/adr-inventory/SKILL.md` | "Take stock of the ADRs that still apply" |
+| `skills/tidy-working-state/SKILL.md` | mirrors `dist/universal-skill/tidy-working-state/SKILL.md` | "Bring an overgrown current.md back to what the next session needs" |
 
 Skills are auto-discovered from the `skills/<name>/SKILL.md` directories;
 the manifest carries only metadata (`claude plugin validate` passes).

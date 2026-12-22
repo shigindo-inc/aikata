@@ -389,6 +389,10 @@ retained only until the next release-ritual prune (ADR 0039).
     hand-written field).
 - **Unblocks decision**: concrete evidence per ADR 0028's demand-driven
   test. Until then, no work.
+- **2026-12-22**: the first trigger was met for `docs/tasks/current.md`
+  only. [ADR 0062](../adr/0062-tidy-the-working-state-with-a-skill.md)
+  answers it with an approval-based skill, not retention metadata or
+  compaction in the CLI. The rest stays a watch-item.
 
 These map to [SPEC.md §7](../../SPEC.md#7-hypotheses-to-validate).
 
